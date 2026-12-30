@@ -3,10 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="app-version" content="v2.0 (2026-12-30)" />
+  <meta name="app-version" content="v2.1 (2026-12-30)" />
   <title>Battletoads &amp; Double Dragon (NES) — P2P</title>
-  <script src="https://cdn.jsdelivr.net/npm/jsnes@1.2.1/dist/jsnes.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <script src="https://unpkg.com/jsnes@1.2.1/dist/jsnes.min.js" onerror="this.onerror=null;this.src='https://cdn.jsdelivr.net/npm/jsnes@1.2.1/dist/jsnes.min.js';"></script>
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" onerror="this.onerror=null;this.src='https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js';"></script>
   <style>
     :root {
       --bg: #090c12;
@@ -29,11 +29,7 @@
       font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
       overflow: hidden;
     }
-    .app {
-      height: 100dvh;
-      display: flex;
-      flex-direction: column;
-    }
+    .app { height: 100dvh; display: flex; flex-direction: column; }
     header {
       flex: 0 0 auto;
       display: flex;
@@ -195,6 +191,7 @@
       display: flex;
       flex-direction: column;
       gap: 8px;
+      touch-action: none;
     }
     .sys-row { display: flex; justify-content: center; gap: 12px; }
     .pad-row {
@@ -207,8 +204,8 @@
     }
     .dpad {
       display: grid;
-      grid-template-columns: repeat(3, clamp(42px, 12vw, 54px));
-      grid-template-rows: repeat(3, clamp(42px, 12vw, 54px));
+      grid-template-columns: repeat(3, clamp(44px, 12vw, 56px));
+      grid-template-rows: repeat(3, clamp(44px, 12vw, 56px));
       gap: 4px;
     }
     .k {
@@ -222,11 +219,12 @@
       font-weight: 800;
       font-size: 16px;
       touch-action: none;
+      cursor: pointer;
     }
     .k.on { background: #2d4670; border-color: var(--cyan); transform: scale(0.95); }
-    .sys { padding: 6px 16px; font-size: 11px; border-radius: 999px; letter-spacing: .5px; }
-    .ab { display: flex; gap: clamp(10px, 3vw, 18px); align-items: center; }
-    .ab .k { width: clamp(54px, 15vw, 66px); height: clamp(54px, 15vw, 66px); border-radius: 50%; font-size: 18px; }
+    .sys { padding: 7px 18px; font-size: 11px; border-radius: 999px; letter-spacing: .5px; }
+    .ab { display: flex; gap: clamp(12px, 3vw, 20px); align-items: center; }
+    .ab .k { width: clamp(56px, 15vw, 68px); height: clamp(56px, 15vw, 68px); border-radius: 50%; font-size: 18px; }
     .k-b { background: #28182d; border-color: #6d3454; color: #ff94be; }
     .k-a { background: #162c23; border-color: #2b7e59; color: #7dffb7; transform: translateY(-10px); }
     .k-a.on { transform: translateY(-10px) scale(0.95); }
@@ -239,7 +237,7 @@
         border-top: none;
         pointer-events: none;
       }
-      .sys-row, .dpad, .ab { pointer-events: auto; opacity: .75; }
+      .sys-row, .dpad, .ab { pointer-events: auto; opacity: .78; }
       .pad-row { max-width: 100%; }
     }
   </style>
@@ -249,7 +247,7 @@
   <header>
     <div class="brand">
       <span><span class="g">Battletoads</span> &amp; <span class="c">Double Dragon</span></span>
-      <span class="ver" id="ver">v2.0 · 30.12.26</span>
+      <span class="ver" id="ver">v2.1 · 30.12.26</span>
     </div>
     <span class="pill" id="status">Готово</span>
   </header>
@@ -353,6 +351,9 @@
   let audioDest = null;
   let samples = [];
 
+  // Отслеживаем активные указатели на кнопках: pointerId -> { btn, el }
+  const activePointers = new Map();
+
   const setPill = (cls, txt) => { statusEl.className = 'pill ' + cls; statusEl.textContent = txt; };
   const log = (txt) => { logEl.textContent = txt; };
 
@@ -362,7 +363,6 @@
     if (stageEl.style.display === 'flex') infoEl.textContent = e.message || 'Ошибка';
   });
 
-  // Автоподстановка кода из ?room=
   const qRoom = new URLSearchParams(location.search).get('room');
   if (qRoom) {
     codeInput.value = qRoom.replace(/\D/g, '').slice(0, 6);
@@ -405,6 +405,46 @@
         node.connect(audioDest);
       }
     } catch (_) { audioCtx = null; }
+  }
+
+  function getNesButtonCode(btnName) {
+    const c = window.jsnes && window.jsnes.Controller;
+    if (!c) return undefined;
+    const map = {
+      A: c.BUTTON_A,
+      B: c.BUTTON_B,
+      SELECT: c.BUTTON_SELECT,
+      START: c.BUTTON_START,
+      UP: c.BUTTON_UP,
+      DOWN: c.BUTTON_DOWN,
+      LEFT: c.BUTTON_LEFT,
+      RIGHT: c.BUTTON_RIGHT
+    };
+    return map[btnName];
+  }
+
+  function applyPadState(playerIndex, btnName, down) {
+    if (!nes) return;
+    const code = getNesButtonCode(btnName);
+    if (code === undefined) return;
+    if (down) nes.buttonDown(playerIndex, code);
+    else nes.buttonUp(playerIndex, code);
+  }
+
+  function sendBtn(btnName, down) {
+    if (isHost) {
+      applyPadState(1, btnName, down);
+    } else if (conn && conn.open) {
+      conn.send({ btn: btnName, down: !!down });
+    }
+  }
+
+  function releaseAllPointers() {
+    for (const [, entry] of activePointers.entries()) {
+      entry.el.classList.remove('on');
+      sendBtn(entry.btn, false);
+    }
+    activePointers.clear();
   }
 
   function startNes(bytes) {
@@ -474,8 +514,7 @@
       c.on('data', (m) => {
         if (!nes || !m) return;
         if (m.ping) { c.send({ pong: 1 }); sendVideo(c.peer); return; }
-        const code = window.jsnes.Controller[m.btn];
-        if (code !== undefined) m.down ? nes.buttonDown(2, code) : nes.buttonUp(2, code);
+        if (m.btn) applyPadState(2, m.btn, !!m.down);
       });
       c.on('close', () => { setPill('wait', 'Друг вышел'); infoEl.textContent = 'Код: ' + roomCode; });
     });
@@ -558,26 +597,70 @@
     btnSound.style.display = 'none';
   };
 
-  function sendBtn(name, down) {
-    if (isHost) {
-      const code = window.jsnes && window.jsnes.Controller && window.jsnes.Controller[name];
-      if (nes && code !== undefined) down ? nes.buttonDown(1, code) : nes.buttonUp(1, code);
-    } else if (conn && conn.open) {
-      conn.send({ btn: 'BUTTON_' + name, down });
-    }
-  }
-
+  // Надёжный сенсорный ввод с захватом указателя (поддержка мультитача: крестовина + A/B)
   document.querySelectorAll('[data-btn]').forEach((el) => {
-    const name = el.dataset.btn;
-    const onDown = (e) => { e.preventDefault(); el.classList.add('on'); ensureAudio(); sendBtn(name, true); };
-    const onUp = (e) => { e.preventDefault(); el.classList.remove('on'); sendBtn(name, false); };
-    el.addEventListener('pointerdown', onDown);
-    el.addEventListener('pointerup', onUp);
-    el.addEventListener('pointercancel', onUp);
-    el.addEventListener('pointerleave', onUp);
+    const btnName = el.dataset.btn;
+
+    el.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      ensureAudio();
+      try { el.setPointerCapture(e.pointerId); } catch (_) {}
+      activePointers.set(e.pointerId, { btn: btnName, el });
+      el.classList.add('on');
+      sendBtn(btnName, true);
+    });
+
+    const release = (e) => {
+      const entry = activePointers.get(e.pointerId);
+      if (!entry) return;
+      e.preventDefault();
+      entry.el.classList.remove('on');
+      activePointers.delete(e.pointerId);
+      sendBtn(entry.btn, false);
+    };
+
+    el.addEventListener('pointerup', release);
+    el.addEventListener('pointercancel', release);
+    el.addEventListener('lostpointercapture', release);
+  });
+
+  window.addEventListener('blur', releaseAllPointers);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) releaseAllPointers();
+  });
+
+  // Поддержка клавиатуры (удобно для теста на ПК и внешних геймпадов)
+  const KEY_MAP = {
+    ArrowUp: 'UP', KeyW: 'UP',
+    ArrowDown: 'DOWN', KeyS: 'DOWN',
+    ArrowLeft: 'LEFT', KeyA: 'LEFT',
+    ArrowRight: 'RIGHT', KeyD: 'RIGHT',
+    KeyZ: 'B', KeyJ: 'B',
+    KeyX: 'A', KeyK: 'A',
+    Enter: 'START',
+    ShiftLeft: 'SELECT', ShiftRight: 'SELECT'
+  };
+  window.addEventListener('keydown', (e) => {
+    if (stageEl.style.display !== 'flex') return;
+    const btn = KEY_MAP[e.code];
+    if (!btn) return;
+    e.preventDefault();
+    ensureAudio();
+    const el = document.querySelector('[data-btn="' + btn + '"]');
+    if (el) el.classList.add('on');
+    sendBtn(btn, true);
+  });
+  window.addEventListener('keyup', (e) => {
+    const btn = KEY_MAP[e.code];
+    if (!btn) return;
+    e.preventDefault();
+    const el = document.querySelector('[data-btn="' + btn + '"]');
+    if (el) el.classList.remove('on');
+    sendBtn(btn, false);
   });
 
   $('btn-exit').onclick = () => {
+    releaseAllPointers();
     if (timer) clearInterval(timer);
     if (peer) peer.destroy();
     location.reload();
