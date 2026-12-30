@@ -1,378 +1,320 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Battletoads & Double Dragon — Online NES Co-op</title>
-    <!-- Подключение Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Подключение ретро-шрифтов с поддержкой кириллицы -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Rubik:wght@400;600;700&display=swap" rel="stylesheet">
-    
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    colors: {
-                        arcadeDark: '#0d0d1a',
-                        arcadeCard: '#15152b',
-                        toadGreen: '#39ff14',
-                        dragonBlue: '#00d4ff',
-                        dragonPink: '#ff007f',
-                    },
-                    fontFamily: {
-                        retro: ['"Press Start 2P"', 'cursive'],
-                        sans: ['"Rubik"', 'sans-serif'],
-                    }
-                }
-            }
-        }
-    </script>
-
-    <style>
-        /* Базовые стили и неоновые эффекты */
-        body {
-            background-color: #0d0d1a;
-            background-image: 
-                radial-gradient(circle at 15% 20%, rgba(57, 255, 20, 0.08) 0%, transparent 40%),
-                radial-gradient(circle at 85% 80%, rgba(0, 212, 255, 0.08) 0%, transparent 40%),
-                linear-gradient(rgba(255, 255, 255, 0.02) 1px, transparent 1px),
-                linear-gradient(90deg, rgba(255, 255, 255, 0.02) 1px, transparent 1px);
-            background-size: 100% 100%, 100% 100%, 30px 30px, 30px 30px;
-            color: #ffffff;
-            overflow-x: hidden;
-            -webkit-tap-highlight-color: transparent;
-        }
-
-        /* Неоновое свечение текста */
-        .glow-green {
-            text-shadow: 0 0 8px rgba(57, 255, 20, 0.7), 0 0 20px rgba(57, 255, 20, 0.4);
-        }
-        .glow-blue {
-            text-shadow: 0 0 8px rgba(0, 212, 255, 0.7), 0 0 20px rgba(0, 212, 255, 0.4);
-        }
-        .glow-pink {
-            text-shadow: 0 0 8px rgba(255, 0, 127, 0.7), 0 0 20px rgba(255, 0, 127, 0.4);
-        }
-
-        /* Неоновые рамки */
-        .box-glow-green {
-            box-shadow: 0 0 15px rgba(57, 255, 20, 0.25), inset 0 0 10px rgba(57, 255, 20, 0.1);
-        }
-        .box-glow-blue {
-            box-shadow: 0 0 15px rgba(0, 212, 255, 0.25), inset 0 0 10px rgba(0, 212, 255, 0.1);
-        }
-
-        /* Анимация зоны загрузки при перетаскивании */
-        .drop-zone-active {
-            border-color: #39ff14 !important;
-            background-color: rgba(57, 255, 20, 0.1) !important;
-            transform: scale(1.02);
-        }
-
-        /* Адаптация контейнера эмулятора */
-        #emulator-wrapper {
-            height: calc(100dvh - 64px);
-        }
-        @media (orientation: landscape) and (max-height: 500px) {
-            #emulator-wrapper {
-                height: calc(100dvh - 48px);
-            }
-            #top-game-bar {
-                padding-top: 0.25rem;
-                padding-bottom: 0.25rem;
-                min-height: 48px;
-            }
-        }
-        #game-container {
-            width: 100%;
-            height: 100%;
-        }
-
-        /* Кнопка старта пульсация */
-        @keyframes pulse-btn {
-            0%, 100% { box-shadow: 0 0 15px rgba(57, 255, 20, 0.5), 0 0 30px rgba(0, 212, 255, 0.3); }
-            50% { box-shadow: 0 0 25px rgba(57, 255, 20, 0.8), 0 0 45px rgba(0, 212, 255, 0.6); }
-        }
-        .btn-ready {
-            animation: pulse-btn 2s infinite;
-        }
-    </style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Battletoads &amp; Double Dragon (NES) — EmulatorJS</title>
+  <style>
+    :root {
+      --bg: #0c0f14;
+      --panel: #151a24;
+      --border: #283246;
+      --text: #e9eef7;
+      --muted: #9aa7bd;
+      --toad: #39ff14;
+      --dragon: #00d4ff;
+      --warn: #ffb020;
+      --err: #ff4d6d;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 16px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+    }
+    h1 {
+      margin: 0;
+      font-size: 16px;
+      letter-spacing: 0.3px;
+    }
+    h1 span.toad { color: var(--toad); }
+    h1 span.dragon { color: var(--dragon); }
+    .badge {
+      font-size: 12px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: #0f131b;
+      color: var(--muted);
+    }
+    .badge.ok { border-color: rgba(57,255,20,.45); color: var(--toad); }
+    .badge.warn { border-color: rgba(255,176,32,.5); color: var(--warn); }
+    .badge.err { border-color: rgba(255,77,109,.5); color: var(--err); }
+    main {
+      width: 100%;
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 16px;
+      display: grid;
+      gap: 14px;
+      flex: 1;
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      display: grid;
+      gap: 10px;
+    }
+    label { font-size: 13px; color: var(--muted); display: grid; gap: 6px; }
+    input[type="text"], select {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #0c0f14;
+      color: var(--text);
+      font-size: 14px;
+    }
+    .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    button {
+      padding: 10px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #1d2636;
+      color: var(--text);
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button.primary {
+      background: linear-gradient(90deg, rgba(57,255,20,.2), rgba(0,212,255,.2));
+      border-color: var(--dragon);
+    }
+    .log {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      color: var(--muted);
+      background: #0b0e13;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      white-space: pre-wrap;
+      max-height: 160px;
+      overflow: auto;
+    }
+    #game-wrap {
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      min-height: 320px;
+      background: #000;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      position: relative;
+    }
+    #game { width: 100%; height: 100%; }
+  </style>
 </head>
-<body class="font-sans min-h-screen flex flex-col justify-between">
+<body>
+  <header>
+    <h1><span class="toad">Battletoads</span> &amp; <span class="dragon">Double Dragon</span> (NES)</h1>
+    <div id="netplay-badge" class="badge warn">Netplay: не проверен</div>
+  </header>
 
-    <!-- Уведомление (Toast) вместо alert() -->
-    <div id="toast" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 hidden transition-all duration-300 bg-arcadeCard border border-dragonPink text-white px-5 py-3 rounded-xl shadow-lg flex items-center gap-3 max-w-[90vw]">
-        <span class="text-dragonPink text-lg">⚠️</span>
-        <span id="toast-message" class="text-sm font-medium"></span>
-    </div>
+  <main>
+    <section class="card">
+      <div class="row">
+        <label style="flex:1; min-width:220px;">
+          1. ROM-файл (.nes / .zip)
+          <input id="rom-input" type="file" accept=".nes,.zip,.fds" />
+        </label>
+        <label style="width:160px;">
+          2. Ветка CDN
+          <select id="channel-select">
+            <option value="stable" selected>stable</option>
+            <option value="nightly">nightly</option>
+          </select>
+        </label>
+      </div>
 
-    <!-- ГЛАВНЫЙ ЭКРАН / ЛЕНДИНГ -->
-    <main id="landing-screen" class="flex-1 flex flex-col items-center justify-center px-4 py-8 sm:py-12 w-full max-w-3xl mx-auto">
-        
-        <!-- Логотип / Заголовок -->
-        <header class="text-center mb-8 sm:mb-10 w-full">
-            <div class="inline-block px-3 py-1 mb-4 rounded-full bg-arcadeCard border border-dragonBlue/40 text-dragonBlue text-xs font-bold tracking-widest uppercase">
-                NES Online Co-op • Netplay
-            </div>
-            <h1 class="font-retro text-xl sm:text-3xl md:text-4xl leading-relaxed tracking-wider">
-                <span class="text-toadGreen glow-green block sm:inline">Battletoads</span>
-                <span class="text-white mx-2">&amp;</span>
-                <span class="text-dragonBlue glow-blue block sm:inline">Double Dragon</span>
-            </h1>
-            <p class="mt-3 text-gray-300 text-sm sm:text-base font-medium">
-                Онлайн-аркада для игры вдвоем с другом прямо в браузере смартфона
-            </p>
-        </header>
+      <label>
+        3. URL вашего Netplay-сервера (опционально, например <code>wss://netplay.example.com</code> или <code>https://...</code>)
+        <input id="netplay-url" type="text" placeholder="Оставьте пустым для локального режима" />
+      </label>
 
-        <!-- Инструкция из 3 шагов -->
-        <section class="w-full grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4 mb-8">
-            <div class="bg-arcadeCard/90 border border-toadGreen/30 rounded-2xl p-4 flex flex-col items-center text-center box-glow-green">
-                <div class="w-10 h-10 rounded-full bg-toadGreen/15 text-toadGreen font-retro text-sm flex items-center justify-center mb-3 border border-toadGreen/50">1</div>
-                <h2 class="font-bold text-white text-sm sm:text-base mb-1">Выберите ROM</h2>
-                <p class="text-xs text-gray-400">Загрузите файл игры (.nes, .zip или .fds) с вашего устройства</p>
-            </div>
+      <div class="row">
+        <button id="check-netplay" type="button">Проверить Netplay</button>
+        <button id="start-btn" class="primary" type="button">Запустить эмулятор</button>
+      </div>
 
-            <div class="bg-arcadeCard/90 border border-dragonBlue/30 rounded-2xl p-4 flex flex-col items-center text-center box-glow-blue">
-                <div class="w-10 h-10 rounded-full bg-dragonBlue/15 text-dragonBlue font-retro text-sm flex items-center justify-center mb-3 border border-dragonBlue/50">2</div>
-                <h2 class="font-bold text-white text-sm sm:text-base mb-1">Нажмите старт</h2>
-                <p class="text-xs text-gray-400">Эмулятор запустится сразу в браузере с сенсорным управлением</p>
-            </div>
-
-            <div class="bg-arcadeCard/90 border border-dragonPink/30 rounded-2xl p-4 flex flex-col items-center text-center">
-                <div class="w-10 h-10 rounded-full bg-dragonPink/15 text-dragonPink font-retro text-sm flex items-center justify-center mb-3 border border-dragonPink/50">3</div>
-                <h2 class="font-bold text-white text-sm sm:text-base mb-1">Иконка Netplay</h2>
-                <p class="text-xs text-gray-400">В плеере нажмите иконку сети, чтобы создать комнату или войти к другу</p>
-            </div>
-        </section>
-
-        <!-- Зона загрузки файла и кнопка запуска -->
-        <section class="w-full bg-arcadeCard/95 border border-white/10 rounded-3xl p-5 sm:p-8 shadow-2xl">
-            <input type="file" id="rom-input" accept=".nes,.zip,.fds" class="hidden">
-            
-            <label for="rom-input" id="drop-zone" class="flex flex-col items-center justify-center w-full min-h-[160px] sm:min-h-[180px] border-2 border-dashed border-dragonBlue/60 rounded-2xl cursor-pointer bg-arcadeDark/60 hover:bg-arcadeDark/90 hover:border-toadGreen transition-all duration-200 p-6 text-center">
-                <!-- Иконка картриджа (SVG) -->
-                <svg class="w-12 h-12 sm:w-14 sm:h-14 mb-3 text-dragonBlue" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5"/>
-                </svg>
-                
-                <span id="drop-zone-title" class="text-base sm:text-lg font-bold text-white mb-1">
-                    Выбрать файл .nes с устройства
-                </span>
-                <span id="drop-zone-subtitle" class="text-xs sm:text-sm text-gray-400">
-                    или перетащите файл сюда (.nes, .zip, .fds)
-                </span>
-
-                <!-- Бейдж выбранного файла -->
-                <div id="file-badge" class="hidden mt-4 inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-toadGreen/15 border border-toadGreen/60 text-toadGreen text-sm font-semibold max-w-full">
-                    <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
-                    </svg>
-                    <span id="file-name" class="truncate max-w-[200px] sm:max-w-[320px]"></span>
-                </div>
-            </label>
-
-            <!-- Кнопка Запустить игру -->
-            <button id="start-btn" disabled class="mt-6 w-full py-4 px-6 rounded-2xl font-retro text-xs sm:text-sm uppercase tracking-wider transition-all duration-200 flex items-center justify-center gap-3 bg-gray-800 text-gray-500 border border-gray-700 cursor-not-allowed">
-                <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
-                    <path d="M8 5v14l11-7z"/>
-                </svg>
-                <span>Запустить игру</span>
-            </button>
-
-            <!-- Подсказка для мобильных -->
-            <div class="mt-5 flex items-center justify-center gap-2 text-xs text-dragonBlue/90 bg-dragonBlue/10 border border-dragonBlue/20 rounded-xl py-2.5 px-3 text-center">
-                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 18h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"/>
-                </svg>
-                <span>Поверните телефон горизонтально для лучшего управления</span>
-            </div>
-        </section>
-
-        <!-- Подвал -->
-        <footer class="mt-8 text-center text-xs text-gray-500">
-            Работает на базе EmulatorJS. ROM-файл обрабатывается локально на вашем устройстве.
-        </footer>
-    </main>
-
-    <!-- ЭКРАН ИГРЫ (ЭМУЛЯТОР) -->
-    <section id="game-screen" class="hidden fixed inset-0 z-40 bg-arcadeDark flex flex-col w-full h-[100dvh]">
-        <!-- Верхняя панель управления -->
-        <header id="top-game-bar" class="w-full min-h-[64px] bg-arcadeCard/95 border-b border-white/10 px-3 sm:px-5 py-2 flex items-center justify-between gap-2 shrink-0">
-            <button id="back-btn" class="inline-flex items-center gap-2 px-3 sm:px-4 py-2.5 rounded-xl bg-arcadeDark border border-dragonPink/60 text-dragonPink hover:bg-dragonPink/10 active:scale-95 transition text-xs sm:text-sm font-bold shrink-0">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/>
-                </svg>
-                <span class="hidden sm:inline">Выбрать другую игру</span>
-                <span class="sm:hidden">В меню</span>
-            </button>
-
-            <div class="flex items-center gap-2 text-center truncate">
-                <span class="text-xs sm:text-sm font-semibold text-dragonBlue truncate">
-                    🔄 Поверните телефон горизонтально для удобства
-                </span>
-            </div>
-
-            <div class="hidden md:flex items-center gap-1.5 text-xs text-toadGreen font-mono shrink-0">
-                <span class="w-2 h-2 rounded-full bg-toadGreen animate-pulse"></span>
-                Netplay готов
-            </div>
-        </header>
-
-        <!-- Контейнер для EmulatorJS -->
-        <div id="emulator-wrapper" class="relative flex-1 w-full bg-black overflow-hidden">
-            <div id="game-container"></div>
-        </div>
+      <div id="diag-log" class="log">Готово к проверке. На GitHub Pages (HTTPS) сервер Netplay должен поддерживать WSS/HTTPS и CORS.</div>
     </section>
 
-    <script>
-        (function () {
-            const romInput = document.getElementById('rom-input');
-            const dropZone = document.getElementById('drop-zone');
-            const dropZoneTitle = document.getElementById('drop-zone-title');
-            const dropZoneSubtitle = document.getElementById('drop-zone-subtitle');
-            const fileBadge = document.getElementById('file-badge');
-            const fileNameEl = document.getElementById('file-name');
-            const startBtn = document.getElementById('start-btn');
-            const landingScreen = document.getElementById('landing-screen');
-            const gameScreen = document.getElementById('game-screen');
-            const backBtn = document.getElementById('back-btn');
-            const toast = document.getElementById('toast');
-            const toastMessage = document.getElementById('toast-message');
+    <section id="game-wrap">
+      <div id="game"></div>
+    </section>
+  </main>
 
-            let selectedFile = null;
-            let currentBlobUrl = null;
+  <script>
+    const STORAGE_KEY = 'ejs_netplay_url_v1';
+    const romInput = document.getElementById('rom-input');
+    const channelSelect = document.getElementById('channel-select');
+    const netplayInput = document.getElementById('netplay-url');
+    const badge = document.getElementById('netplay-badge');
+    const logEl = document.getElementById('diag-log');
+    const startBtn = document.getElementById('start-btn');
+    const checkBtn = document.getElementById('check-netplay');
 
-            // Функция показа уведомления вместо alert()
-            function showToast(msg) {
-                toastMessage.textContent = msg;
-                toast.classList.remove('hidden');
-                clearTimeout(window.__toastTimer);
-                window.__toastTimer = setTimeout(() => {
-                    toast.classList.add('hidden');
-                }, 4000);
-            }
+    let romBlobUrl = null;
+    let netplayReady = false;
 
-            // Проверка расширения файла
-            function isValidRomFile(file) {
-                if (!file || !file.name) return false;
-                const validExtensions = ['.nes', '.zip', '.fds'];
-                const lowerName = file.name.toLowerCase();
-                return validExtensions.some(ext => lowerName.endsWith(ext));
-            }
+    netplayInput.value = localStorage.getItem(STORAGE_KEY) || '';
 
-            // Обработка выбранного файла
-            function handleFileSelect(file) {
-                if (!file) return;
+    function log(msg) {
+      const ts = new Date().toLocaleTimeString('ru-RU');
+      logEl.textContent += `\n[${ts}] ${msg}`;
+      logEl.scrollTop = logEl.scrollHeight;
+    }
 
-                if (!isValidRomFile(file)) {
-                    showToast('Пожалуйста, выберите файл в формате .nes, .zip или .fds');
-                    return;
-                }
+    function setBadge(state, text) {
+      badge.className = `badge ${state}`;
+      badge.textContent = text;
+    }
 
-                selectedFile = file;
-                fileNameEl.textContent = file.name;
-                fileBadge.classList.remove('hidden');
-                dropZoneTitle.textContent = 'Файл загружен и готов к запуску!';
-                dropZoneSubtitle.textContent = 'Нажмите, чтобы выбрать другой ROM';
-                dropZone.classList.add('border-toadGreen');
-                dropZone.classList.remove('border-dragonBlue/60');
+    function normalizeNetplayUrl(raw) {
+      const trimmed = (raw || '').trim();
+      if (!trimmed) return '';
+      if (trimmed.startsWith('ws://') || trimmed.startsWith('wss://')) return trimmed;
+      if (trimmed.startsWith('https://')) return 'wss://' + trimmed.slice('https://'.length);
+      if (trimmed.startsWith('http://')) return 'ws://' + trimmed.slice('http://'.length);
+      return 'wss://' + trimmed;
+    }
 
-                // Активируем кнопку запуска
-                startBtn.disabled = false;
-                startBtn.classList.remove('bg-gray-800', 'text-gray-500', 'border-gray-700', 'cursor-not-allowed');
-                startBtn.classList.add(
-                    'bg-gradient-to-r', 'from-toadGreen', 'to-dragonBlue',
-                    'text-arcadeDark', 'border-transparent', 'cursor-pointer',
-                    'hover:brightness-110', 'active:scale-95', 'btn-ready'
-                );
-            }
+    async function checkNetplay() {
+      const raw = netplayInput.value.trim();
+      localStorage.setItem(STORAGE_KEY, raw);
+      netplayReady = false;
 
-            // Событие выбора файла через input
-            romInput.addEventListener('change', (e) => {
-                if (e.target.files && e.target.files.length > 0) {
-                    handleFileSelect(e.target.files[0]);
-                }
-            });
+      if (!raw) {
+        setBadge('warn', 'Netplay: выключен (локально)');
+        log('URL Netplay не указан. Эмулятор запустится без сетевых комнат.');
+        return false;
+      }
 
-            // Drag & Drop обработчики
-            ['dragenter', 'dragover'].forEach(eventName => {
-                dropZone.addEventListener(eventName, (e) => {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    dropZone.classList.add('drop-zone-active');
-                });
-            });
+      if (location.protocol === 'https:' && raw.startsWith('ws://')) {
+        setBadge('err', 'Netplay: нужен WSS');
+        log('Ошибка: страница открыта по HTTPS (GitHub Pages), браузер заблокирует небезопасный ws://.');
+        return false;
+      }
 
-            ['dragleave', 'drop'].forEach(eventName => {
-                dropZone.addEventListener(eventName, (e) => {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    dropZone.classList.remove('drop-zone-active');
-                });
-            });
+      const wsUrl = normalizeNetplayUrl(raw);
+      setBadge('warn', 'Netplay: проверка...');
+      log(`Проверяю WebSocket-подключение к ${wsUrl} ...`);
 
-            dropZone.addEventListener('drop', (e) => {
-                const dt = e.dataTransfer;
-                if (dt && dt.files && dt.files.length > 0) {
-                    handleFileSelect(dt.files[0]);
-                }
-            });
+      return new Promise((resolve) => {
+        let settled = false;
+        let ws;
+        const timer = setTimeout(() => {
+          if (settled) return;
+          settled = true;
+          try { ws && ws.close(); } catch (_) {}
+          setBadge('err', 'Netplay: таймаут');
+          log('Таймаут подключения к Netplay-серверу (5 сек).');
+          resolve(false);
+        }, 5000);
 
-            // Запуск игры и инициализация EmulatorJS
-            startBtn.addEventListener('click', () => {
-                if (!selectedFile) {
-                    showToast('Сначала выберите файл игры (.nes, .zip или .fds)');
-                    return;
-                }
+        try {
+          ws = new WebSocket(wsUrl);
+        } catch (err) {
+          clearTimeout(timer);
+          setBadge('err', 'Netplay: неверный URL');
+          log(`Некорректный адрес WebSocket: ${err.message}`);
+          resolve(false);
+          return;
+        }
 
-                try {
-                    if (currentBlobUrl) {
-                        URL.revokeObjectURL(currentBlobUrl);
-                    }
-                    currentBlobUrl = URL.createObjectURL(selectedFile);
+        ws.onopen = () => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          netplayReady = true;
+          setBadge('ok', 'Netplay: доступен');
+          log('Соединение с Netplay-сервером установлено.');
+          ws.close(1000, 'probe');
+          resolve(true);
+        };
 
-                    // Переключаем экран
-                    landingScreen.classList.add('hidden');
-                    gameScreen.classList.remove('hidden');
+        ws.onerror = () => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          setBadge('err', 'Netplay: ошибка');
+          log('Не удалось открыть WebSocket. Проверьте, запущен ли сервер и открыт ли порт/TLS.');
+          resolve(false);
+        };
+      });
+    }
 
-                    // Очищаем контейнер перед запуском
-                    const container = document.getElementById('game-container');
-                    container.innerHTML = '';
+    romInput.addEventListener('change', () => {
+      const file = romInput.files && romInput.files[0];
+      if (!file) return;
+      if (romBlobUrl) URL.revokeObjectURL(romBlobUrl);
+      romBlobUrl = URL.createObjectURL(file);
+      log(`Выбран ROM: ${file.name} (${Math.round(file.size / 1024)} КБ).`);
+    });
 
-                    // Настройки EmulatorJS
-                    window.EJS_player = '#game-container';
-                    window.EJS_core = 'nes';
-                    window.EJS_gameUrl = currentBlobUrl;
-                    window.EJS_pathtodata = 'https://cdn.emulatorjs.org/stable/data/';
-                    window.EJS_language = 'ru-RU';
-                    window.EJS_startOnLoaded = true;
-                    window.EJS_netplayUrl = 'https://netplay.emulatorjs.org/';
+    checkBtn.addEventListener('click', checkNetplay);
 
-                    // Подключаем скрипт загрузчика EmulatorJS
-                    const loaderScript = document.createElement('script');
-                    loaderScript.src = 'https://cdn.emulatorjs.org/stable/data/loader.js';
-                    loaderScript.onerror = () => {
-                        showToast('Ошибка загрузки EmulatorJS. Проверьте интернет-соединение.');
-                    };
-                    document.body.appendChild(loaderScript);
+    startBtn.addEventListener('click', async () => {
+      if (!romBlobUrl) {
+        log('Сначала выберите файл Battletoads & Double Dragon (.nes или .zip).');
+        return;
+      }
 
-                } catch (err) {
-                    console.error(err);
-                    showToast('Не удалось запустить эмулятор. Попробуйте обновить страницу.');
-                }
-            });
+      const rawNetplay = netplayInput.value.trim();
+      if (rawNetplay && !netplayReady) {
+        await checkNetplay();
+      }
 
-            // Возврат в меню (полная перезагрузка гарантирует чистый сброс EmulatorJS и WebRTC)
-            backBtn.addEventListener('click', () => {
-                if (currentBlobUrl) {
-                    URL.revokeObjectURL(currentBlobUrl);
-                }
-                window.location.reload();
-            });
-        })();
-    </script>
+      const channel = channelSelect.value;
+      const gameContainer = document.getElementById('game');
+      gameContainer.innerHTML = '';
+
+      window.EJS_player = '#game';
+      window.EJS_core = 'nes';
+      window.EJS_gameName = 'Battletoads & Double Dragon';
+      window.EJS_gameUrl = romBlobUrl;
+      window.EJS_pathtodata = `https://cdn.emulatorjs.org/${channel}/data/`;
+      window.EJS_language = 'ru-RU';
+      window.EJS_startOnLoaded = true;
+      window.EJS_gameID = 'btdd-nes-1000437';
+
+      if (netplayReady && rawNetplay) {
+        window.EJS_netplayUrl = normalizeNetplayUrl(rawNetplay);
+        log(`Передан EJS_netplayUrl=${window.EJS_netplayUrl}. Если иконка Netplay всё равно не видна — сборка ${channel} не поддерживает этот протокол сервера.`);
+      } else {
+        delete window.EJS_netplayUrl;
+        log('Запуск в локальном режиме (без активного Netplay-сервера).');
+      }
+
+      const oldLoader = document.getElementById('ejs-loader');
+      if (oldLoader) oldLoader.remove();
+
+      const script = document.createElement('script');
+      script.id = 'ejs-loader';
+      script.src = `https://cdn.emulatorjs.org/${channel}/loader.js`;
+      script.async = true;
+      script.onerror = () => {
+        setBadge('err', 'CDN недоступен');
+        log(`Ошибка загрузки ${script.src}. Проверьте сеть/блокировщики.`);
+      };
+      document.body.appendChild(script);
+    });
+  </script>
 </body>
 </html>
