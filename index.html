@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="app-version" content="v3.0 (2026-12-30)" />
+  <meta name="app-version" content="v3.1 (2026-12-30)" />
   <title>Battletoads &amp; Double Dragon (NES) — P2P Sync</title>
   <script src="https://unpkg.com/jsnes@1.2.1/dist/jsnes.min.js" onerror="this.onerror=null;this.src='https://cdn.jsdelivr.net/npm/jsnes@1.2.1/dist/jsnes.min.js';"></script>
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" onerror="this.onerror=null;this.src='https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js';"></script>
@@ -248,7 +248,7 @@
   <header>
     <div class="brand">
       <span><span class="g">Battletoads</span> &amp; <span class="c">Double Dragon</span></span>
-      <span class="ver" id="ver">v3.0 · 30.12.26</span>
+      <span class="ver" id="ver">v3.1 · 30.12.26</span>
     </div>
     <span class="pill" id="status">Готово</span>
   </header>
@@ -346,11 +346,13 @@
 
   let nes = null;
   let timer = null;
+  let syncTimer = null;
   let pingTimer = null;
   let frameCounter = 0;
   let isHost = false;
   let roomCode = '';
   let romSignature = '';
+  let romBinaryCache = '';
   let peer = null;
   let conn = null;
   let audioCtx = null;
@@ -497,16 +499,13 @@
     return bytes.length + ':' + h.toString(16);
   }
 
-  function startNes(bytes) {
-    if (!window.jsnes || !window.jsnes.NES) throw new Error('jsnes не загружен');
-    if (timer) clearInterval(timer);
-
+  function createNesInstance() {
     const img = ctx.createImageData(256, 240);
     const ab = new ArrayBuffer(img.data.length);
     const u8 = new Uint8ClampedArray(ab);
     const u32 = new Uint32Array(ab);
 
-    nes = new window.jsnes.NES({
+    const instance = new window.jsnes.NES({
       onFrame: (fb) => {
         for (let i = 0; i < fb.length; i++) u32[i] = 0xff000000 | fb[i];
         img.data.set(u8);
@@ -516,34 +515,80 @@
         if (samples.length < 8192) samples.push(l, r);
       }
     });
+    instance.loadROM(romBinaryCache);
+    return instance;
+  }
+
+  function startLoop() {
+    if (timer) clearInterval(timer);
+    timer = setInterval(() => {
+      try {
+        if (!nes) return;
+        nes.frame();
+        frameCounter++;
+      } catch (err) {
+        clearInterval(timer);
+        timer = null;
+        setPill('err', 'Сбой NES');
+        infoEl.textContent = (err && err.message) ? err.message : 'Ошибка кадра';
+      }
+    }, 1000 / 60);
+  }
+
+  function startNes(bytes) {
+    if (!window.jsnes || !window.jsnes.NES) throw new Error('jsnes не загружен');
+    if (timer) {
+      clearInterval(timer);
+      timer = null;
+    }
+    if (syncTimer) {
+      clearTimeout(syncTimer);
+      syncTimer = null;
+    }
 
     let bin = '';
     const chunk = 0x8000;
     for (let i = 0; i < bytes.length; i += chunk) {
       bin += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
     }
-    nes.loadROM(bin);
+    romBinaryCache = bin;
+    samples = [];
+    nes = createNesInstance();
     frameCounter = 0;
-
-    timer = setInterval(() => {
-      try {
-        nes.frame();
-        frameCounter++;
-      } catch (err) {
-        clearInterval(timer);
-        setPill('err', 'Сбой NES');
-        infoEl.textContent = err.message || 'Ошибка кадра';
-      }
-    }, 1000 / 60);
+    startLoop();
   }
 
   function hardResetToFrame(targetFrame) {
-    releaseAllPointers();
-    if (!nes) return;
-    nes.reset();
+    if (timer) {
+      clearInterval(timer);
+      timer = null;
+    }
+    if (syncTimer) {
+      clearTimeout(syncTimer);
+      syncTimer = null;
+    }
+
+    for (const [, entry] of activePointers.entries()) {
+      entry.el.classList.remove('on');
+    }
+    activePointers.clear();
+    for (const k of Object.keys(localBtnState)) localBtnState[k] = false;
     samples = [];
+
+    try {
+      nes = createNesInstance();
+    } catch (_) {
+      if (nes && typeof nes.reset === 'function') nes.reset();
+    }
+
     frameCounter = typeof targetFrame === 'number' ? targetFrame : 0;
+    setPill(conn && conn.open ? 'ok' : 'wait', conn && conn.open ? 'Вдвоём' : 'Синхр.');
     infoEl.textContent = 'Синхр. #' + frameCounter;
+
+    syncTimer = setTimeout(() => {
+      syncTimer = null;
+      startLoop();
+    }, 80);
   }
 
   function bindDataChannel(c) {
@@ -756,6 +801,7 @@
     stopPingLoop();
     releaseAllPointers();
     if (timer) clearInterval(timer);
+    if (syncTimer) clearTimeout(syncTimer);
     if (peer) peer.destroy();
     location.reload();
   };
