@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
-  <title>NES Co-op (P1 / P2)</title>
+  <title>NES Co-op</title>
   <script src="https://unpkg.com/jsnes@1.2.1/dist/jsnes.min.js"></script>
   <style>
     :root {
@@ -15,207 +15,88 @@
       --muted: #94a3b8;
       --accent: #38bdf8;
       --btn: #273549;
-      --btn-active: #38bdf8;
       --fire: #dc2626;
-      --fire-active: #fda4af;
     }
-
-    * {
-      box-sizing: border-box;
-      -webkit-tap-highlight-color: transparent;
-    }
-
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     html, body {
-      margin: 0;
-      padding: 0;
-      width: 100%;
-      height: 100dvh;
-      background: var(--bg);
-      color: var(--text);
-      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-      overflow: hidden;
-      overscroll-behavior: none;
+      margin: 0; padding: 0; width: 100%; height: 100dvh;
+      background: var(--bg); color: var(--text);
+      font-family: system-ui, -apple-system, sans-serif;
+      overflow: hidden; overscroll-behavior: none;
     }
-
     .hidden { display: none !important; }
 
-    /* ---------- Экран входа ---------- */
     .auth-screen {
-      height: 100dvh;
-      display: grid;
-      place-items: center;
-      padding: 16px;
-      overflow-y: auto;
+      height: 100dvh; display: grid; place-items: center; padding: 16px; overflow-y: auto;
     }
-
     .auth-card {
-      width: 100%;
-      max-width: 400px;
-      background: var(--surface);
-      border: 1px solid var(--line);
-      border-radius: 18px;
-      padding: 20px;
+      width: 100%; max-width: 400px; background: var(--surface);
+      border: 1px solid var(--line); border-radius: 18px; padding: 20px;
     }
-
     .auth-card h1 { margin: 0 0 6px; font-size: 20px; }
-    .auth-sub { margin: 0 0 14px; font-size: 13px; color: var(--muted); }
-
+    .endpoint { font-size: 12px; color: var(--accent); word-break: break-all; margin-bottom: 14px; }
     .field { margin-bottom: 12px; }
     .field label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 5px; }
     .field input {
-      width: 100%;
-      padding: 11px 12px;
-      border-radius: 10px;
-      border: 1px solid var(--line);
-      background: var(--bg);
-      color: var(--text);
-      font-size: 15px;
+      width: 100%; padding: 11px 12px; border-radius: 10px;
+      border: 1px solid var(--line); background: var(--bg); color: var(--text); font-size: 15px;
     }
-
     .primary-btn {
-      width: 100%;
-      padding: 12px;
-      border: 0;
-      border-radius: 12px;
-      background: #2563eb;
-      color: #fff;
-      font-size: 15px;
-      font-weight: 700;
-      cursor: pointer;
+      width: 100%; padding: 12px; border: 0; border-radius: 12px;
+      background: #2563eb; color: #fff; font-size: 15px; font-weight: 700; cursor: pointer;
     }
-
     .auth-err { min-height: 18px; margin-top: 10px; font-size: 13px; color: #f87171; }
 
-    /* ---------- Игровой экран ---------- */
     .play-screen {
-      height: 100dvh;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      gap: 8px;
-      padding:
-        calc(6px + env(safe-area-inset-top))
-        calc(8px + env(safe-area-inset-right))
-        calc(8px + env(safe-area-inset-bottom))
-        calc(8px + env(safe-area-inset-left));
-      user-select: none;
-      -webkit-user-select: none;
-      touch-action: none;
+      height: 100dvh; display: flex; flex-direction: column; justify-content: space-between; gap: 8px;
+      padding: calc(6px + env(safe-area-inset-top)) 8px calc(8px + env(safe-area-inset-bottom));
+      user-select: none; -webkit-user-select: none; touch-action: none;
     }
-
     .hud {
-      flex-shrink: 0;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      background: var(--surface);
-      border: 1px solid var(--line);
-      border-radius: 12px;
-      padding: 6px 10px;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 6px 10px;
     }
-
-    .hud-info { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
     .hud-room { font-size: 12px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .hud-players { font-size: 11px; color: var(--accent); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .hud-players.warn { color: #fbbf24; }
-
-    .hud-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+    .hud-actions { display: flex; gap: 6px; flex-shrink: 0; }
     .hud-btn, .rom-picker {
-      border: 0;
-      border-radius: 9px;
-      padding: 7px 10px;
-      font-size: 12px;
-      font-weight: 700;
-      color: var(--text);
-      background: var(--surface-2);
-      cursor: pointer;
-      white-space: nowrap;
+      border: 0; border-radius: 9px; padding: 7px 10px; font-size: 12px; font-weight: 700;
+      color: var(--text); background: var(--surface-2); cursor: pointer; white-space: nowrap;
     }
     .rom-picker { background: #1d4ed8; color: #fff; }
     .rom-picker input { display: none; }
     .hud-btn.danger { background: #7f1d1d; }
 
-    .viewport {
-      flex: 1 1 auto;
-      min-height: 0;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-
+    .viewport { flex: 1 1 auto; min-height: 0; display: flex; align-items: center; justify-content: center; }
     canvas#nes-canvas {
-      max-width: 100%;
-      max-height: 100%;
-      width: auto;
-      height: auto;
-      aspect-ratio: 256 / 240;
-      image-rendering: pixelated;
-      background: #000;
-      border-radius: 12px;
-      border: 1px solid var(--line);
+      max-width: 100%; max-height: 100%; width: auto; height: auto; aspect-ratio: 256 / 240;
+      image-rendering: pixelated; background: #000; border-radius: 12px; border: 1px solid var(--line);
     }
 
-    /* ---------- Геймпад (портрет) ---------- */
     .pad {
-      flex-shrink: 0;
-      display: grid;
-      grid-template-columns: auto 1fr auto;
-      align-items: center;
-      gap: 10px;
-      padding: 4px;
-      touch-action: none;
+      flex-shrink: 0; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 10px;
+      padding: 4px; touch-action: none;
     }
-
-    .dpad {
-      display: grid;
-      grid-template-columns: repeat(3, 56px);
-      grid-template-rows: repeat(3, 56px);
-      gap: 4px;
-    }
-
+    .dpad { display: grid; grid-template-columns: repeat(3, 56px); grid-template-rows: repeat(3, 56px); gap: 4px; }
     .key {
-      border: 0;
-      padding: 0;
-      background: var(--btn);
-      color: var(--text);
-      font-weight: 800;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      touch-action: none;
+      border: 0; padding: 0; background: var(--btn); color: var(--text); font-weight: 800;
+      display: flex; align-items: center; justify-content: center; touch-action: none;
     }
-
     .dpad .key { border-radius: 14px; font-size: 18px; }
-    .key.active { background: var(--btn-active); color: var(--bg); transform: scale(0.95); }
-
+    .key.active { background: var(--accent); color: var(--bg); transform: scale(0.95); }
     .meta-keys { display: flex; flex-direction: column; align-items: center; gap: 10px; }
-    .meta-keys .key {
-      width: 74px;
-      height: 32px;
-      border-radius: 999px;
-      font-size: 10px;
-      letter-spacing: 0.05em;
-      background: #334155;
-    }
-
+    .meta-keys .key { width: 74px; height: 32px; border-radius: 999px; font-size: 10px; background: #334155; }
     .ab-keys { display: flex; align-items: center; gap: 12px; }
     .ab-keys .key { width: 68px; height: 68px; border-radius: 50%; font-size: 20px; background: var(--fire); }
     .ab-keys .key[data-btn="A"] { transform: translateY(-16px); }
-    .ab-keys .key.active { background: var(--fire-active); color: var(--bg); }
+    .ab-keys .key.active { background: #fda4af; color: var(--bg); }
     .ab-keys .key[data-btn="A"].active { transform: translateY(-16px) scale(0.94); }
-    .ab-keys .key[data-btn="B"].active { transform: scale(0.94); }
 
-    /* ---------- Ландшафт на смартфоне ---------- */
     @media (orientation: landscape) and (max-height: 520px) {
       .play-screen {
-        display: grid;
-        grid-template-columns: auto 1fr auto;
-        grid-template-rows: auto 1fr;
-        grid-template-areas:
-          "hud hud hud"
-          "dpad view ab";
-        align-items: center;
+        display: grid; grid-template-columns: auto 1fr auto; grid-template-rows: auto 1fr;
+        grid-template-areas: "hud hud hud" "dpad view ab"; align-items: center;
       }
       .hud { grid-area: hud; }
       .viewport { grid-area: view; height: 100%; }
@@ -224,14 +105,9 @@
       .ab-keys { grid-area: ab; flex-direction: column-reverse; gap: 14px; }
       .ab-keys .key { width: 60px; height: 60px; }
       .ab-keys .key[data-btn="A"] { transform: none; }
-      .ab-keys .key[data-btn="A"].active { transform: scale(0.94); }
       .meta-keys {
-        position: fixed;
-        left: 50%;
-        bottom: calc(6px + env(safe-area-inset-bottom));
-        transform: translateX(-50%);
-        flex-direction: row;
-        z-index: 20;
+        position: fixed; left: 50%; bottom: calc(6px + env(safe-area-inset-bottom));
+        transform: translateX(-50%); flex-direction: row; z-index: 20;
       }
     }
   </style>
@@ -241,28 +117,19 @@
   <section class="auth-screen" id="auth-screen">
     <form class="auth-card" id="auth-form">
       <h1>NES Co-op (P1 / P2)</h1>
-      <p class="auth-sub">Совместная игра вдвоём. Загрузите одинаковый .nes ROM.</p>
-
-      <div class="field">
-        <label for="wss-url">WSS URL комнаты</label>
-        <input id="wss-url" placeholder="wss://example.ngrok-free.dev" required />
-      </div>
-
+      <div class="endpoint">wss://upturned-femur-estrogen.ngrok-free.dev</div>
       <div class="field">
         <label for="room">Комната</label>
         <input id="room" value="coop-1" required />
       </div>
-
       <div class="field">
         <label for="nick">Никнейм</label>
         <input id="nick" placeholder="Игрок" required />
       </div>
-
       <div class="field">
-        <label for="pin">Пароль комнаты</label>
-        <input id="pin" type="password" placeholder="7777" required />
+        <label for="pin">Пароль</label>
+        <input id="pin" type="password" value="7777" required />
       </div>
-
       <button class="primary-btn" type="submit">Войти</button>
       <div class="auth-err" id="auth-err"></div>
     </form>
@@ -270,14 +137,12 @@
 
   <section class="play-screen hidden" id="play-screen">
     <header class="hud">
-      <div class="hud-info">
+      <div>
         <div class="hud-room" id="hud-room">Комната</div>
         <div class="hud-players" id="hud-players">Подключение...</div>
       </div>
       <div class="hud-actions">
-        <label class="rom-picker">
-          ROM<input type="file" id="rom-input" accept=".nes" />
-        </label>
+        <label class="rom-picker">ROM<input type="file" id="rom-input" accept=".nes" /></label>
         <button class="hud-btn" type="button" id="pause-btn">II</button>
         <button class="hud-btn" type="button" id="reset-btn">RST</button>
         <button class="hud-btn danger" type="button" id="leave-btn">Выход</button>
@@ -290,22 +155,14 @@
 
     <div class="pad" id="pad">
       <div class="dpad">
-        <div></div>
-        <button class="key" type="button" data-btn="UP">▲</button>
-        <div></div>
-        <button class="key" type="button" data-btn="LEFT">◀</button>
-        <div></div>
-        <button class="key" type="button" data-btn="RIGHT">▶</button>
-        <div></div>
-        <button class="key" type="button" data-btn="DOWN">▼</button>
-        <div></div>
+        <div></div><button class="key" type="button" data-btn="UP">▲</button><div></div>
+        <button class="key" type="button" data-btn="LEFT">◀</button><div></div><button class="key" type="button" data-btn="RIGHT">▶</button>
+        <div></div><button class="key" type="button" data-btn="DOWN">▼</button><div></div>
       </div>
-
       <div class="meta-keys">
         <button class="key" type="button" data-btn="SELECT">SELECT</button>
         <button class="key" type="button" data-btn="START">START</button>
       </div>
-
       <div class="ab-keys">
         <button class="key" type="button" data-btn="B">B</button>
         <button class="key" type="button" data-btn="A">A</button>
@@ -314,24 +171,18 @@
   </section>
 
   <script>
-    const STORAGE_KEY = "nes_coop_prefs_v1";
+    const WS_URL = "wss://upturned-femur-estrogen.ngrok-free.dev";
+    const HEALTH_URL = "https://upturned-femur-estrogen.ngrok-free.dev/health";
 
-    let ws = null;
-    let manualLeave = false;
-    let reconnectTimer = null;
-    let reconnectAttempt = 0;
-    let authData = null;
-    let mySlot = null; // "P1" | "P2"
+    let ws = null, manualLeave = false, reconnectTimer = null, reconnectAttempt = 0;
+    let authData = null, mySlot = null;
 
     const canvas = document.getElementById("nes-canvas");
     const ctx = canvas.getContext("2d");
     const imageData = ctx.createImageData(256, 240);
     const frame32 = new Uint32Array(imageData.data.buffer);
 
-    let nes = null;
-    let running = false;
-    let rafId = null;
-    let lastTick = 0;
+    let nes = null, running = false, rafId = null, lastTick = 0;
     const FRAME_MS = 1000 / 60;
 
     function ensureNES() {
@@ -344,152 +195,106 @@
         onAudioSample() {}
       });
     }
-
     function startNES() {
       if (!nes || running) return;
-      running = true;
-      lastTick = performance.now();
+      running = true; lastTick = performance.now();
       const loop = (now) => {
         if (!running) return;
         const dt = now - lastTick;
-        if (dt >= FRAME_MS) {
-          lastTick = now - (dt % FRAME_MS);
-          nes.frame();
-        }
+        if (dt >= FRAME_MS) { lastTick = now - (dt % FRAME_MS); nes.frame(); }
         rafId = requestAnimationFrame(loop);
       };
       rafId = requestAnimationFrame(loop);
     }
-
-    function stopNES() {
-      running = false;
-      if (rafId) cancelAnimationFrame(rafId);
-      rafId = null;
-    }
+    function stopNES() { running = false; if (rafId) cancelAnimationFrame(rafId); rafId = null; }
 
     function btnCode(name) {
       const C = jsnes.Controller;
-      return {
-        UP: C.BUTTON_UP, DOWN: C.BUTTON_DOWN, LEFT: C.BUTTON_LEFT, RIGHT: C.BUTTON_RIGHT,
-        A: C.BUTTON_A, B: C.BUTTON_B, SELECT: C.BUTTON_SELECT, START: C.BUTTON_START
-      }[name];
+      return { UP: C.BUTTON_UP, DOWN: C.BUTTON_DOWN, LEFT: C.BUTTON_LEFT, RIGHT: C.BUTTON_RIGHT,
+               A: C.BUTTON_A, B: C.BUTTON_B, SELECT: C.BUTTON_SELECT, START: C.BUTTON_START }[name];
     }
-
-    const slotToPlayer = (slot) => (slot === "P2" ? 2 : 1);
+    const slotToPlayer = (s) => (s === "P2" ? 2 : 1);
     const heldLocal = new Set();
 
-    function applyRemoteInput(slot, name, isDown) {
-      if (!nes || typeof jsnes === "undefined") return;
+    function applyRemote(slot, name, isDown) {
+      if (!nes) return;
       const code = btnCode(name);
       if (code === undefined) return;
-      const player = slotToPlayer(slot);
-      if (isDown) nes.buttonDown(player, code);
-      else nes.buttonUp(player, code);
+      const p = slotToPlayer(slot);
+      isDown ? nes.buttonDown(p, code) : nes.buttonUp(p, code);
     }
-
     function setLocalButton(name, isDown) {
-      if (!mySlot || !nes || typeof jsnes === "undefined") return;
-      const code = btnCode(name);
-      if (code === undefined) return;
-      if (isDown === heldLocal.has(name)) return;
-
-      if (isDown) heldLocal.add(name);
-      else heldLocal.delete(name);
-
-      applyRemoteInput(mySlot, name, isDown);
-
+      if (!mySlot || !nes || isDown === heldLocal.has(name)) return;
+      isDown ? heldLocal.add(name) : heldLocal.delete(name);
+      applyRemote(mySlot, name, isDown);
       if (ws && ws.readyState === WebSocket.OPEN) {
-        ws.send(JSON.stringify({
-          type: "input",
-          button: name,
-          state: isDown ? "down" : "up"
-        }));
+        ws.send(JSON.stringify({ type: "input", button: name, state: isDown ? "down" : "up" }));
       }
     }
-
-    function releaseAllLocal() {
-      for (const name of Array.from(heldLocal)) setLocalButton(name, false);
+    function releaseAll() {
+      for (const n of Array.from(heldLocal)) setLocalButton(n, false);
       document.querySelectorAll(".key.active").forEach(el => el.classList.remove("active"));
     }
 
-    // ---------- Мультитач геймпад ----------
     const pointerMap = new Map();
-
     function syncPointers() {
       const needed = new Set(pointerMap.values());
       document.querySelectorAll(".key[data-btn]").forEach((el) => {
-        const name = el.dataset.btn;
-        const active = needed.has(name);
+        const n = el.dataset.btn, active = needed.has(n);
         el.classList.toggle("active", active);
-        setLocalButton(name, active);
+        setLocalButton(n, active);
       });
     }
-
-    function findKeyAtPoint(x, y) {
-      const el = document.elementFromPoint(x, y)?.closest?.(".key[data-btn]");
-      return el ? el.dataset.btn : null;
-    }
-
     const padEl = document.getElementById("pad");
     padEl.addEventListener("pointerdown", (e) => {
-      const key = e.target.closest(".key[data-btn]");
-      if (!key) return;
+      const k = e.target.closest(".key[data-btn]");
+      if (!k) return;
       e.preventDefault();
       try { padEl.setPointerCapture(e.pointerId); } catch (_) {}
-      pointerMap.set(e.pointerId, key.dataset.btn);
+      pointerMap.set(e.pointerId, k.dataset.btn);
       syncPointers();
     });
-
     padEl.addEventListener("pointermove", (e) => {
       if (!pointerMap.has(e.pointerId)) return;
       e.preventDefault();
-      const next = findKeyAtPoint(e.clientX, e.clientY);
-      if (next) pointerMap.set(e.pointerId, next);
-      else pointerMap.delete(e.pointerId);
+      const k = document.elementFromPoint(e.clientX, e.clientY)?.closest?.(".key[data-btn]");
+      k ? pointerMap.set(e.pointerId, k.dataset.btn) : pointerMap.delete(e.pointerId);
       syncPointers();
     });
+    const dropPtr = (e) => { if (pointerMap.delete(e.pointerId)) syncPointers(); };
+    padEl.addEventListener("pointerup", dropPtr);
+    padEl.addEventListener("pointercancel", dropPtr);
+    padEl.addEventListener("lostpointercapture", dropPtr);
 
-    function dropPointer(e) {
-      if (!pointerMap.has(e.pointerId)) return;
-      pointerMap.delete(e.pointerId);
-      syncPointers();
-    }
-
-    padEl.addEventListener("pointerup", dropPointer);
-    padEl.addEventListener("pointercancel", dropPointer);
-    padEl.addEventListener("lostpointercapture", dropPointer);
-
-    // Клавиатура для ПК
-    const keyMap = {
-      ArrowUp: "UP", ArrowDown: "DOWN", ArrowLeft: "LEFT", ArrowRight: "RIGHT",
-      KeyZ: "A", KeyX: "B", ShiftLeft: "SELECT", ShiftRight: "SELECT", Enter: "START"
-    };
+    const keyMap = { ArrowUp: "UP", ArrowDown: "DOWN", ArrowLeft: "LEFT", ArrowRight: "RIGHT",
+                     KeyZ: "A", KeyX: "B", ShiftLeft: "SELECT", ShiftRight: "SELECT", Enter: "START" };
     window.addEventListener("keydown", (e) => {
       if (e.target && /^(INPUT|TEXTAREA)$/.test(e.target.tagName)) return;
-      const btn = keyMap[e.code];
-      if (!btn) return;
+      const b = keyMap[e.code]; if (!b) return;
       e.preventDefault();
-      document.querySelector(`.key[data-btn="${btn}"]`)?.classList.add("active");
-      setLocalButton(btn, true);
+      document.querySelector(`.key[data-btn="${b}"]`)?.classList.add("active");
+      setLocalButton(b, true);
     });
     window.addEventListener("keyup", (e) => {
-      const btn = keyMap[e.code];
-      if (!btn) return;
-      document.querySelector(`.key[data-btn="${btn}"]`)?.classList.remove("active");
-      setLocalButton(btn, false);
+      const b = keyMap[e.code]; if (!b) return;
+      document.querySelector(`.key[data-btn="${b}"]`)?.classList.remove("active");
+      setLocalButton(b, false);
     });
-    window.addEventListener("blur", () => {
-      pointerMap.clear();
-      releaseAllLocal();
-    });
+    window.addEventListener("blur", () => { pointerMap.clear(); releaseAll(); });
 
-    // ---------- Сеть P1/P2 ----------
     const playersEl = document.getElementById("hud-players");
-
-    function renderPlayers(players) {
-      const text = (players || []).map(p => `${p.slot}:${p.nick}`).join(" · ");
-      playersEl.textContent = text || "Онлайн";
+    function renderPlayers(list) {
+      playersEl.textContent = (list || []).map(p => `${p.slot}:${p.nick}`).join(" · ") || "Онлайн";
       playersEl.className = "hud-players";
+    }
+
+    async function checkHealth() {
+      try {
+        const r = await fetch(HEALTH_URL, { cache: "no-store" });
+        return r.ok;
+      } catch (_) {
+        return false;
+      }
     }
 
     function scheduleReconnect() {
@@ -499,104 +304,75 @@
       playersEl.textContent = `Переподключение через ${Math.round(delay / 1000)}с...`;
       playersEl.className = "hud-players warn";
       clearTimeout(reconnectTimer);
-      reconnectTimer = setTimeout(() => connectRoom(true), delay);
+      reconnectTimer = setTimeout(() => connect(true), delay);
     }
 
-    function connectRoom(isReconnect = false) {
+    async function connect(isReconnect = false) {
       const errEl = document.getElementById("auth-err");
-      if (!isReconnect) errEl.textContent = "Подключение...";
+      if (!isReconnect) {
+        errEl.textContent = "Проверка сервера...";
+        const alive = await checkHealth();
+        if (!alive) {
+          errEl.textContent = "Сервер по адресу ngrok не отвечает (проверьте Colab и туннель).";
+          return;
+        }
+        errEl.textContent = "Подключение к комнате...";
+      }
       if (ws) try { ws.close(); } catch (_) {}
-
-      ws = new WebSocket(authData.url);
+      ws = new WebSocket(WS_URL);
       ws.onopen = () => {
         reconnectAttempt = 0;
-        ws.send(JSON.stringify({
-          type: "auth",
-          room: authData.room,
-          nick: authData.nick,
-          pin: authData.pin
-        }));
+        ws.send(JSON.stringify({ type: "auth", ...authData }));
       };
       ws.onmessage = (ev) => {
         const msg = JSON.parse(ev.data);
         if (msg.type === "auth_error") {
-          manualLeave = true;
-          errEl.textContent = msg.reason;
-          ws.close();
+          manualLeave = true; errEl.textContent = msg.reason; ws.close();
         } else if (msg.type === "auth_ok") {
           mySlot = msg.slot;
           document.getElementById("auth-screen").classList.add("hidden");
           document.getElementById("play-screen").classList.remove("hidden");
-          document.getElementById("hud-room").textContent = `${msg.room} · Вы ${mySlot}`;
+          document.getElementById("hud-room").textContent = `${msg.room} · ${mySlot}`;
           renderPlayers(msg.players);
           ensureNES();
         } else if (msg.type === "room_update") {
           renderPlayers(msg.players);
         } else if (msg.type === "input") {
-          applyRemoteInput(msg.from_slot, msg.button, msg.state === "down");
+          applyRemote(msg.from_slot, msg.button, msg.state === "down");
         }
       };
-      ws.onerror = () => {
-        if (!isReconnect) errEl.textContent = "Не удалось подключиться к комнате.";
-      };
-      ws.onclose = () => {
-        releaseAllLocal();
-        if (!manualLeave) scheduleReconnect();
-      };
+      ws.onerror = () => { if (!isReconnect) errEl.textContent = "Ошибка WebSocket-соединения."; };
+      ws.onclose = () => { releaseAll(); if (!manualLeave) scheduleReconnect(); };
     }
-
-    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
-    if (saved.url) document.getElementById("wss-url").value = saved.url;
-    if (saved.room) document.getElementById("room").value = saved.room;
-    if (saved.nick) document.getElementById("nick").value = saved.nick;
 
     document.getElementById("auth-form").addEventListener("submit", (e) => {
       e.preventDefault();
-      const url = document.getElementById("wss-url").value.trim();
-      const room = document.getElementById("room").value.trim() || "coop-1";
-      const nick = document.getElementById("nick").value.trim() || "Player";
-      const pin = document.getElementById("pin").value;
-      if (!url.startsWith("wss://")) {
-        document.getElementById("auth-err").textContent = "Нужен адрес wss://";
-        return;
-      }
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ url, room, nick }));
-      manualLeave = false;
-      reconnectAttempt = 0;
-      authData = { url, room, nick, pin };
-      connectRoom(false);
+      manualLeave = false; reconnectAttempt = 0;
+      authData = {
+        room: document.getElementById("room").value.trim() || "coop-1",
+        nick: document.getElementById("nick").value.trim() || "Player",
+        pin: document.getElementById("pin").value
+      };
+      connect(false);
     });
 
     document.getElementById("rom-input").addEventListener("change", (e) => {
-      const file = e.target.files[0];
-      if (!file) return;
+      const file = e.target.files[0]; if (!file) return;
       ensureNES();
       const reader = new FileReader();
       reader.onload = () => {
-        nes.loadROM(reader.result);
-        startNES();
+        nes.loadROM(reader.result); startNES();
         if (ws && ws.readyState === WebSocket.OPEN) {
-          ws.send(JSON.stringify({ type: "rom_ready", name: file.name, size: file.size }));
+          ws.send(JSON.stringify({ type: "rom_ready", name: file.name }));
         }
       };
       reader.readAsBinaryString(file);
     });
 
-    document.getElementById("pause-btn").addEventListener("click", () => {
-      if (!nes) return;
-      running ? stopNES() : startNES();
-    });
-
-    document.getElementById("reset-btn").addEventListener("click", () => {
-      if (nes) nes.reset();
-    });
-
+    document.getElementById("pause-btn").addEventListener("click", () => { if (nes) running ? stopNES() : startNES(); });
+    document.getElementById("reset-btn").addEventListener("click", () => { if (nes) nes.reset(); });
     document.getElementById("leave-btn").addEventListener("click", () => {
-      manualLeave = true;
-      clearTimeout(reconnectTimer);
-      pointerMap.clear();
-      releaseAllLocal();
-      stopNES();
+      manualLeave = true; clearTimeout(reconnectTimer); pointerMap.clear(); releaseAll(); stopNES();
       if (ws) ws.close();
       document.getElementById("play-screen").classList.add("hidden");
       document.getElementById("auth-screen").classList.remove("hidden");
