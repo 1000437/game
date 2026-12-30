@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="app-version" content="v3.2 (2026-12-30)" />
+  <meta name="app-version" content="v3.3 (2026-12-30)" />
   <title>Battletoads &amp; Double Dragon (NES) — P2P Lockstep</title>
   <script src="https://unpkg.com/jsnes@1.2.1/dist/jsnes.min.js" onerror="this.onerror=null;this.src='https://cdn.jsdelivr.net/npm/jsnes@1.2.1/dist/jsnes.min.js';"></script>
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" onerror="this.onerror=null;this.src='https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js';"></script>
@@ -248,7 +248,7 @@
   <header>
     <div class="brand">
       <span><span class="g">Battletoads</span> &amp; <span class="c">Double Dragon</span></span>
-      <span class="ver" id="ver">v3.2 · 30.12.26</span>
+      <span class="ver" id="ver">v3.3 · 30.12.26</span>
     </div>
     <span class="pill" id="status">Готово</span>
   </header>
@@ -321,8 +321,8 @@
 <script>
 (() => {
   const PREFIX = 'btdd-v3-1000437-';
-  const INPUT_DELAY_FRAMES = 4;
-  const MAX_STALL_FRAMES = 12;
+  const INPUT_DELAY_FRAMES = 8;
+  const FRAME_MS = 1000 / 60;
   const RTC_CFG = {
     config: {
       iceServers: [
@@ -353,8 +353,7 @@
   let syncTimer = null;
   let pingTimer = null;
   let frameCounter = 0;
-  let lastRemoteFrame = 0;
-  let stallFrames = 0;
+  let lastFrameTick = 0;
   let isHost = false;
   let roomCode = '';
   let romSignature = '';
@@ -366,7 +365,6 @@
 
   const activePointers = new Map();
   const localBtnState = Object.create(null);
-  // Очередь событий по кадрам: frame -> Array<{ port, btn, down }>
   const scheduledInputs = new Map();
 
   const setPill = (cls, txt) => { statusEl.className = 'pill ' + cls; statusEl.textContent = txt; };
@@ -501,7 +499,6 @@
     const myPort = isHost ? 1 : 2;
     const targetFrame = frameCounter + (conn && conn.open ? INPUT_DELAY_FRAMES : 0);
 
-    // Применяем у себя по расписанию (или сразу в оффлайне)
     scheduleInput(targetFrame, myPort, btnName, next);
 
     if (conn && conn.open) {
@@ -550,7 +547,7 @@
         ctx.putImageData(img, 0, 0);
       },
       onAudioSample: (l, r) => {
-        if (samples.length < 8192) samples.push(l, r);
+        if (samples.length < 4096) samples.push(l, r);
       }
     });
     instance.loadROM(romBinaryCache);
@@ -559,24 +556,23 @@
 
   function startLoop() {
     if (timer) clearInterval(timer);
+    lastFrameTick = performance.now();
+
     timer = setInterval(() => {
       try {
         if (!nes) return;
-        // Если друг сильно опережает по кадрам и ждём его ввод — делаем короткую паузу
-        if (conn && conn.open && (frameCounter - lastRemoteFrame) > 24 && stallFrames < MAX_STALL_FRAMES) {
-          stallFrames++;
-          return;
-        }
-        stallFrames = 0;
+        const now = performance.now();
+        // Пропускаем накопленные тики при просадке, чтобы не запускать лавину nes.frame()
+        if (now - lastFrameTick < FRAME_MS * 0.7) return;
+        lastFrameTick = now;
 
         flushInputsForFrame(frameCounter);
         nes.frame();
         frameCounter++;
-        frameEl.textContent = '#' + frameCounter;
+        if (frameCounter % 15 === 0) frameEl.textContent = '#' + frameCounter;
 
-        // Чистим старые неисполненные события с большим лагом
         for (const key of scheduledInputs.keys()) {
-          if (key < frameCounter - 60) scheduledInputs.delete(key);
+          if (key < frameCounter - 30) scheduledInputs.delete(key);
         }
       } catch (err) {
         clearInterval(timer);
@@ -584,7 +580,7 @@
         setPill('err', 'Сбой NES');
         infoEl.textContent = (err && err.message) ? err.message : 'Ошибка кадра';
       }
-    }, 1000 / 60);
+    }, FRAME_MS);
   }
 
   function startNes(bytes) {
@@ -602,7 +598,6 @@
     scheduledInputs.clear();
     nes = createNesInstance();
     frameCounter = 0;
-    lastRemoteFrame = 0;
     frameEl.textContent = '#0';
     startLoop();
   }
@@ -616,7 +611,6 @@
     for (const k of Object.keys(localBtnState)) localBtnState[k] = false;
     scheduledInputs.clear();
     samples = [];
-    stallFrames = 0;
 
     try {
       nes = createNesInstance();
@@ -625,7 +619,6 @@
     }
 
     frameCounter = typeof targetFrame === 'number' ? targetFrame : 0;
-    lastRemoteFrame = frameCounter;
     frameEl.textContent = '#' + frameCounter;
     setPill(conn && conn.open ? 'ok' : 'wait', conn && conn.open ? 'Вдвоём' : 'Синхр.');
     infoEl.textContent = 'Синхр. #' + frameCounter;
@@ -663,19 +656,13 @@
         return;
       }
       if (m.type === 'hello') {
-        if (typeof m.f === 'number') lastRemoteFrame = Math.max(lastRemoteFrame, m.f);
         if (m.rom && romSignature && m.rom !== romSignature) {
           infoEl.textContent = 'Разные .nes! Нажмите Синхр.';
         }
         return;
       }
       if (m.type === 'input') {
-        if (typeof m.cf === 'number') lastRemoteFrame = Math.max(lastRemoteFrame, m.cf);
-        const expectedPort = isHost ? 2 : 1;
-        const port = (m.port === 1 || m.port === 2) ? m.port : expectedPort;
-        // Принудительно привязываем удалённый ввод к своему порту, чтобы не перепутались персонажи
         const safePort = isHost ? 2 : 1;
-        if (port !== safePort) return;
         const execFrame = typeof m.f === 'number' ? Math.max(frameCounter, m.f) : frameCounter;
         scheduleInput(execFrame, safePort, m.btn, !!m.down);
         return;
