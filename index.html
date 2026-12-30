@@ -4,7 +4,6 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Battletoads &amp; Double Dragon (NES) — P2P Онлайн</title>
-  <!-- Лёгкий NES-эмулятор jsnes и P2P-библиотека PeerJS -->
   <script src="https://unpkg.com/jsnes@1.2.1/dist/jsnes.min.js"></script>
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
   <style>
@@ -16,6 +15,7 @@
       --muted: #8fa0bc;
       --toad: #39ff14;
       --dragon: #00d4ff;
+      --tg: #26a5e4;
       --danger: #ff4d6d;
     }
     * { box-sizing: border-box; user-select: none; -webkit-user-select: none; touch-action: none; }
@@ -27,27 +27,29 @@
       min-height: 100dvh;
       display: flex;
       flex-direction: column;
-      overflow-x: hidden;
+      overflow: hidden;
     }
     header {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 10px 14px;
+      padding: 8px 12px;
       background: var(--panel);
       border-bottom: 1px solid var(--border);
-      font-size: 14px;
+      font-size: 13px;
+      flex-shrink: 0;
     }
-    .title { font-weight: 800; letter-spacing: 0.4px; }
+    .title { font-weight: 800; letter-spacing: 0.3px; white-space: nowrap; }
     .toad { color: var(--toad); }
     .dragon { color: var(--dragon); }
     .status {
-      font-size: 12px;
-      padding: 4px 10px;
+      font-size: 11px;
+      padding: 3px 9px;
       border-radius: 999px;
       background: #0d1118;
       border: 1px solid var(--border);
       color: var(--muted);
+      white-space: nowrap;
     }
     .status.ok { color: var(--toad); border-color: rgba(57,255,20,0.45); }
     .status.wait { color: var(--dragon); border-color: rgba(0,212,255,0.45); }
@@ -56,10 +58,12 @@
     #menu {
       max-width: 560px;
       width: 100%;
-      margin: 16px auto;
-      padding: 0 14px;
+      margin: 12px auto;
+      padding: 0 12px 24px;
       display: grid;
       gap: 12px;
+      overflow-y: auto;
+      touch-action: pan-y;
     }
     .card {
       background: var(--panel);
@@ -84,13 +88,13 @@
       -webkit-user-select: text;
     }
     button {
-      padding: 11px 14px;
+      padding: 10px 12px;
       border-radius: 10px;
       border: 1px solid var(--border);
       background: #1d2638;
       color: var(--text);
       font-weight: 700;
-      font-size: 14px;
+      font-size: 13px;
       cursor: pointer;
     }
     button.host {
@@ -103,11 +107,16 @@
       background: rgba(0, 212, 255, 0.12);
       color: var(--dragon);
     }
+    button.tg {
+      border-color: var(--tg);
+      background: rgba(38, 165, 228, 0.15);
+      color: #7bd6ff;
+    }
     .code-box {
       display: none;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
+      gap: 8px;
       padding: 10px 12px;
       border-radius: 10px;
       background: #0a0d12;
@@ -117,25 +126,31 @@
       color: var(--toad);
       letter-spacing: 2px;
     }
+    .btn-row { display: flex; gap: 6px; flex-wrap: wrap; }
 
     #game-view {
       display: none;
       flex: 1;
       flex-direction: column;
-      justify-content: space-between;
       background: #000;
       position: relative;
-      height: calc(100dvh - 44px);
+      overflow: hidden;
     }
     .topbar {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      padding: 6px 10px;
-      background: rgba(15, 20, 29, 0.9);
-      font-size: 12px;
+      gap: 6px;
+      padding: 6px 8px;
+      background: rgba(15, 20, 29, 0.95);
+      border-bottom: 1px solid var(--border);
+      font-size: 11px;
       z-index: 5;
+      flex-shrink: 0;
     }
+    .topbar-actions { display: flex; gap: 6px; align-items: center; }
+    .topbar button { padding: 4px 8px; font-size: 11px; border-radius: 7px; }
+
     .screen-wrap {
       flex: 1;
       display: flex;
@@ -143,10 +158,12 @@
       justify-content: center;
       overflow: hidden;
       background: #000;
+      min-height: 0;
+      position: relative;
     }
     canvas#nes-canvas, video#remote-video {
+      width: 100%;
       height: 100%;
-      width: auto;
       max-width: 100%;
       max-height: 100%;
       aspect-ratio: 256 / 240;
@@ -155,23 +172,51 @@
       background: #000;
     }
     #remote-video { display: none; }
+    #sound-unlock {
+      display: none;
+      position: absolute;
+      bottom: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 6px 12px;
+      font-size: 12px;
+      background: rgba(20, 25, 35, 0.9);
+      border: 1px solid var(--dragon);
+      color: var(--dragon);
+      border-radius: 999px;
+      z-index: 6;
+    }
 
-    /* Сенсорный геймпад */
+    /* Сенсорный геймпад — компактный, не вылезает за края */
     .controls {
-      position: relative;
+      flex-shrink: 0;
       display: flex;
-      justify-content: space-between;
-      align-items: flex-end;
-      padding: 10px 14px 14px;
+      flex-direction: column;
+      gap: 8px;
+      padding: 8px 12px calc(12px + env(safe-area-inset-bottom, 0px));
       background: #0a0d12;
       border-top: 1px solid var(--border);
       z-index: 5;
     }
+    .mid-btns {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+    }
+    .main-pads {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      width: 100%;
+      max-width: 520px;
+      margin: 0 auto;
+      padding: 0 4px;
+    }
     .dpad {
       display: grid;
-      grid-template-columns: repeat(3, 48px);
-      grid-template-rows: repeat(3, 48px);
-      gap: 4px;
+      grid-template-columns: repeat(3, clamp(42px, 12vw, 52px));
+      grid-template-rows: repeat(3, clamp(42px, 12vw, 52px));
+      gap: 3px;
     }
     .pad-btn, .ab-btn, .sys-btn {
       display: flex;
@@ -190,26 +235,20 @@
       color: #fff;
       transform: scale(0.95);
     }
-    .mid-btns {
-      display: flex;
-      gap: 8px;
-      align-self: flex-end;
-      margin-bottom: 6px;
-    }
     .sys-btn {
-      padding: 8px 12px;
+      padding: 6px 16px;
       font-size: 11px;
       border-radius: 999px;
-      letter-spacing: 0.5px;
+      letter-spacing: 0.6px;
     }
     .ab-group {
       display: flex;
-      gap: 14px;
+      gap: clamp(10px, 3vw, 18px);
       align-items: center;
     }
     .ab-btn {
-      width: 60px;
-      height: 60px;
+      width: clamp(54px, 15vw, 66px);
+      height: clamp(54px, 15vw, 66px);
       border-radius: 50%;
       font-size: 18px;
       background: #24192b;
@@ -217,11 +256,13 @@
       color: #ff8fb8;
     }
     .ab-btn.btn-a {
-      margin-bottom: 18px;
+      transform: translateY(-10px);
       background: #182b24;
       border-color: #2c7a57;
       color: #7dffb7;
     }
+    .ab-btn.btn-a.active { transform: translateY(-10px) scale(0.95); }
+
     @media (orientation: landscape) {
       .controls {
         position: absolute;
@@ -229,39 +270,43 @@
         background: transparent;
         border-top: none;
         pointer-events: none;
-        padding: 12px 22px;
+        padding: 10px 20px;
       }
       .dpad, .mid-btns, .ab-group { pointer-events: auto; opacity: 0.72; }
+      .main-pads { max-width: 100%; }
     }
   </style>
 </head>
 <body>
   <header>
     <div class="title"><span class="toad">Battletoads</span> &amp; <span class="dragon">Double Dragon</span></div>
-    <div id="status" class="status">P2P без сервера</div>
+    <div id="status" class="status">P2P Онлайн</div>
   </header>
 
   <main id="menu">
     <section class="card">
       <h2>Игрок 1 (Хост — создаёт игру)</h2>
-      <div class="hint">Выберите свой файл <b>.nes</b>. После создания комнаты отправьте код другу. Игра запустится на вашем телефоне, а картинка пойдёт другу напрямую.</div>
+      <div class="hint">Выберите файл <b>.nes</b>. После старта отправьте ссылку или код другу в Telegram.</div>
       <input id="rom-file" type="file" accept=".nes" />
       <button id="btn-host" class="host" type="button">Создать комнату (Игрок 1)</button>
       <div id="room-code-box" class="code-box">
         <span id="room-code-text">----</span>
-        <button id="btn-copy" type="button" style="padding:6px 10px;font-size:12px;">Копировать</button>
+        <div class="btn-row">
+          <button id="btn-copy" type="button" style="padding:6px 10px;font-size:12px;">Копировать</button>
+          <button id="btn-tg-menu" class="tg" type="button" style="padding:6px 10px;font-size:12px;">В Telegram</button>
+        </div>
       </div>
     </section>
 
     <section class="card">
       <h2>Игрок 2 (Друг — подключается)</h2>
-      <div class="hint">Файл игры не нужен. Введите код, который прислал Игрок 1, и нажмите подключиться.</div>
-      <input id="join-code" type="text" placeholder="Например: 4821" inputmode="numeric" />
+      <div class="hint">Файл игры не нужен. Введите 4-значный код от Игрока 1 или перейдите по его ссылке из Telegram.</div>
+      <input id="join-code" type="text" placeholder="Например: 4821" inputmode="numeric" maxlength="6" />
       <button id="btn-join" class="join" type="button">Подключиться (Игрок 2)</button>
     </section>
 
     <div class="hint" id="menu-log" style="padding:0 4px;">
-      Совет: для лучшей связи поверните телефоны горизонтально.
+      Совет: для лучшего обзора поверните телефон горизонтально.
     </div>
   </main>
 
@@ -269,41 +314,57 @@
     <div class="topbar">
       <span id="role-label">Игрок</span>
       <span id="peer-info">Ожидание...</span>
-      <button id="btn-exit" type="button" style="padding:4px 10px;font-size:11px;">Выход</button>
+      <div class="topbar-actions">
+        <button id="btn-tg-game" class="tg" type="button" style="display:none;">Поделиться в TG</button>
+        <button id="btn-exit" type="button">Выход</button>
+      </div>
     </div>
 
     <div class="screen-wrap">
       <canvas id="nes-canvas" width="256" height="240"></canvas>
-      <video id="remote-video" autoplay playsinline></video>
+      <video id="remote-video" autoplay playsinline muted></video>
+      <button id="sound-unlock" type="button">Включить звук</button>
     </div>
 
     <div class="controls">
-      <div class="dpad">
-        <div></div>
-        <div class="pad-btn" data-btn="UP">▲</div>
-        <div></div>
-        <div class="pad-btn" data-btn="LEFT">◀</div>
-        <div></div>
-        <div class="pad-btn" data-btn="RIGHT">▶</div>
-        <div></div>
-        <div class="pad-btn" data-btn="DOWN">▼</div>
-        <div></div>
-      </div>
-
       <div class="mid-btns">
         <div class="sys-btn" data-btn="SELECT">SELECT</div>
         <div class="sys-btn" data-btn="START">START</div>
       </div>
 
-      <div class="ab-group">
-        <div class="ab-btn" data-btn="B">B</div>
-        <div class="ab-btn btn-a" data-btn="A">A</div>
+      <div class="main-pads">
+        <div class="dpad">
+          <div></div>
+          <div class="pad-btn" data-btn="UP">▲</div>
+          <div></div>
+          <div class="pad-btn" data-btn="LEFT">◀</div>
+          <div></div>
+          <div class="pad-btn" data-btn="RIGHT">▶</div>
+          <div></div>
+          <div class="pad-btn" data-btn="DOWN">▼</div>
+          <div></div>
+        </div>
+
+        <div class="ab-group">
+          <div class="ab-btn" data-btn="B">B</div>
+          <div class="ab-btn btn-a" data-btn="A">A</div>
+        </div>
       </div>
     </div>
   </section>
 
   <script>
     const PEER_PREFIX = 'btdd-nes-1000437-';
+    const PEER_CONFIG = {
+      config: {
+        iceServers: [
+          { urls: 'stun:stun.l.google.com:19302' },
+          { urls: 'stun:stun1.l.google.com:19302' },
+          { urls: 'stun:stun.cloudflare.com:3478' }
+        ]
+      }
+    };
+
     const BTN_MAP = {
       A: jsnes.Controller.BUTTON_A,
       B: jsnes.Controller.BUTTON_B,
@@ -324,23 +385,43 @@
     const canvas = document.getElementById('nes-canvas');
     const ctx = canvas.getContext('2d');
     const remoteVideo = document.getElementById('remote-video');
+    const soundUnlock = document.getElementById('sound-unlock');
     const romInput = document.getElementById('rom-file');
     const codeBox = document.getElementById('room-code-box');
     const codeText = document.getElementById('room-code-text');
     const joinInput = document.getElementById('join-code');
+    const btnTgGame = document.getElementById('btn-tg-game');
 
     let peer = null;
     let dataConn = null;
+    let mediaCall = null;
     let nes = null;
     let frameTimer = null;
     let isHost = false;
+    let currentRoomCode = '';
     let audioCtx = null;
     let audioSamples = [];
     let audioDest = null;
 
+    // Автоподстановка кода из ссылки ?room=XXXX
+    const urlRoom = new URLSearchParams(location.search).get('room');
+    if (urlRoom) {
+      joinInput.value = urlRoom.replace(/\D/g, '').slice(0, 6);
+      menuLog.textContent = 'Код комнаты ' + joinInput.value + ' подставлен! Нажмите «Подключиться».';
+    }
+
     function setStatus(cls, text) {
       statusEl.className = 'status ' + cls;
       statusEl.textContent = text;
+    }
+
+    function shareToTelegram(code) {
+      if (!code) return;
+      const baseUrl = location.origin + location.pathname;
+      const inviteUrl = baseUrl + '?room=' + encodeURIComponent(code);
+      const text = 'Заходи в Battletoads & Double Dragon! Код комнаты: ' + code;
+      const tgUrl = 'https://t.me/share/url?url=' + encodeURIComponent(inviteUrl) + '&text=' + encodeURIComponent(text);
+      window.open(tgUrl, '_blank');
     }
 
     function initAudio() {
@@ -389,8 +470,19 @@
       nes.loadROM(romBinaryStr);
       initAudio();
 
-      const interval = 1000 / 60;
-      frameTimer = setInterval(() => nes.frame(), interval);
+      frameTimer = setInterval(() => nes.frame(), 1000 / 60);
+    }
+
+    function sendStreamToGuest(peerId) {
+      if (!peer || !peerId) return;
+      const stream = canvas.captureStream(30);
+      if (audioDest && audioDest.stream.getAudioTracks().length) {
+        audioDest.stream.getAudioTracks().forEach((t) => stream.addTrack(t));
+      }
+      mediaCall = peer.call(peerId, stream);
+      mediaCall.on('error', (err) => {
+        peerInfo.textContent = 'Ошибка видео: ' + err.type;
+      });
     }
 
     // Игрок 1: Хост
@@ -402,46 +494,62 @@
       }
 
       isHost = true;
-      const roomCode = String(Math.floor(1000 + Math.random() * 9000));
-      codeText.textContent = roomCode;
+      currentRoomCode = String(Math.floor(1000 + Math.random() * 9000));
+      codeText.textContent = currentRoomCode;
       codeBox.style.display = 'flex';
-      setStatus('wait', 'Код: ' + roomCode);
-      menuLog.textContent = 'Ожидаем подключения друга по коду ' + roomCode + '...';
+      setStatus('wait', 'Код: ' + currentRoomCode);
 
       const reader = new FileReader();
       reader.onload = (e) => {
         const romStr = e.target.result;
         menuEl.style.display = 'none';
         gameView.style.display = 'flex';
-        roleLabel.textContent = 'Игрок 1 (Хост)';
-        peerInfo.textContent = 'Код: ' + roomCode;
+        roleLabel.textContent = 'Игрок 1';
+        peerInfo.textContent = 'Код: ' + currentRoomCode;
+        btnTgGame.style.display = 'inline-block';
         canvas.style.display = 'block';
         remoteVideo.style.display = 'none';
 
         startEmulator(romStr);
 
-        peer = new Peer(PEER_PREFIX + roomCode);
+        peer = new Peer(PEER_PREFIX + currentRoomCode, PEER_CONFIG);
         peer.on('open', () => {
-          setStatus('wait', 'Ждём друга: ' + roomCode);
+          setStatus('wait', 'Ждём друга: ' + currentRoomCode);
         });
+
         peer.on('connection', (conn) => {
           dataConn = conn;
-          peerInfo.textContent = 'Друг подключён!';
-          setStatus('ok', 'Вдвоём онлайн');
+          peerInfo.textContent = 'Подключение друга...';
+
+          const onReady = () => {
+            peerInfo.textContent = 'Друг в игре!';
+            setStatus('ok', 'Вдвоём онлайн');
+            sendStreamToGuest(conn.peer);
+          };
+
+          if (conn.open) onReady();
+          else conn.on('open', onReady);
 
           conn.on('data', (msg) => {
-            if (!nes || !msg || !BTN_MAP.hasOwnProperty(msg.btn)) return;
-            if (msg.down) nes.buttonDown(2, BTN_MAP[msg.btn]);
-            else nes.buttonUp(2, BTN_MAP[msg.btn]);
+            if (!nes || !msg) return;
+            if (msg.type === 'ping') {
+              conn.send({ type: 'pong' });
+              if (!mediaCall) sendStreamToGuest(conn.peer);
+              return;
+            }
+            if (BTN_MAP.hasOwnProperty(msg.btn)) {
+              if (msg.down) nes.buttonDown(2, BTN_MAP[msg.btn]);
+              else nes.buttonUp(2, BTN_MAP[msg.btn]);
+            }
           });
 
-          // Отправляем видео + звук с canvas другу по WebRTC
-          const stream = canvas.captureStream(30);
-          if (audioDest) {
-            audioDest.stream.getAudioTracks().forEach((t) => stream.addTrack(t));
-          }
-          peer.call(conn.peer, stream);
+          conn.on('close', () => {
+            setStatus('wait', 'Друг вышел');
+            peerInfo.textContent = 'Код: ' + currentRoomCode;
+            mediaCall = null;
+          });
         });
+
         peer.on('error', (err) => {
           setStatus('err', 'Ошибка P2P');
           peerInfo.textContent = err.type;
@@ -451,8 +559,10 @@
     });
 
     document.getElementById('btn-copy').addEventListener('click', () => {
-      navigator.clipboard && navigator.clipboard.writeText(codeText.textContent);
+      navigator.clipboard && navigator.clipboard.writeText(currentRoomCode);
     });
+    document.getElementById('btn-tg-menu').addEventListener('click', () => shareToTelegram(currentRoomCode));
+    btnTgGame.addEventListener('click', () => shareToTelegram(currentRoomCode));
 
     // Игрок 2: Друг
     document.getElementById('btn-join').addEventListener('click', () => {
@@ -463,20 +573,32 @@
       }
 
       isHost = false;
+      currentRoomCode = code;
       setStatus('wait', 'Подключение...');
       menuEl.style.display = 'none';
       gameView.style.display = 'flex';
-      roleLabel.textContent = 'Игрок 2 (Гость)';
-      peerInfo.textContent = 'Подключаемся к ' + code + '...';
+      roleLabel.textContent = 'Игрок 2';
+      peerInfo.textContent = 'Связь с ' + code + '...';
+      btnTgGame.style.display = 'none';
       canvas.style.display = 'none';
       remoteVideo.style.display = 'block';
 
-      peer = new Peer();
+      peer = new Peer(PEER_CONFIG);
       peer.on('open', () => {
-        dataConn = peer.connect(PEER_PREFIX + code);
+        dataConn = peer.connect(PEER_PREFIX + code, { reliable: false });
         dataConn.on('open', () => {
           setStatus('ok', 'Вдвоём онлайн');
-          peerInfo.textContent = 'Комната: ' + code;
+          peerInfo.textContent = 'Ждём картинку...';
+          dataConn.send({ type: 'ping' });
+        });
+        dataConn.on('data', (msg) => {
+          if (msg && msg.type === 'pong') {
+            peerInfo.textContent = 'Комната: ' + code;
+          }
+        });
+        dataConn.on('close', () => {
+          setStatus('err', 'Хост отключился');
+          peerInfo.textContent = 'Нет связи';
         });
       });
 
@@ -484,7 +606,10 @@
         call.answer();
         call.on('stream', (stream) => {
           remoteVideo.srcObject = stream;
+          remoteVideo.muted = true;
           remoteVideo.play().catch(() => {});
+          peerInfo.textContent = 'В игре (Комната ' + code + ')';
+          soundUnlock.style.display = 'block';
         });
       });
 
@@ -494,6 +619,12 @@
       });
     });
 
+    soundUnlock.addEventListener('click', () => {
+      remoteVideo.muted = false;
+      remoteVideo.play().catch(() => {});
+      soundUnlock.style.display = 'none';
+    });
+
     // Сенсорные кнопки
     function pressButton(btnName, isDown) {
       if (isHost) {
@@ -501,33 +632,4 @@
           if (isDown) nes.buttonDown(1, BTN_MAP[btnName]);
           else nes.buttonUp(1, BTN_MAP[btnName]);
         }
-      } else if (dataConn && dataConn.open) {
-        dataConn.send({ btn: btnName, down: isDown });
-      }
-    }
-
-    document.querySelectorAll('[data-btn]').forEach((el) => {
-      const name = el.getAttribute('data-btn');
-      const down = (e) => {
-        e.preventDefault();
-        el.classList.add('active');
-        if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
-        pressButton(name, true);
-      };
-      const up = (e) => {
-        e.preventDefault();
-        el.classList.remove('active');
-        pressButton(name, false);
-      };
-      el.addEventListener('pointerdown', down);
-      el.addEventListener('pointerup', up);
-      el.addEventListener('pointercancel', up);
-      el.addEventListener('pointerleave', up);
-    });
-
-    document.getElementById('btn-exit').addEventListener('click', () => {
-      location.reload();
-    });
-  </script>
-</body>
-</html>
+    
