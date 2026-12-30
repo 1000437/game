@@ -3,26 +3,111 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>NES Lobby — Вход</title>
+  <title>NES Lobby + Emulator</title>
+  <script src="https://unpkg.com/jsnes@1.2.1/dist/jsnes.min.js"></script>
   <style>
-    body { font-family: system-ui, sans-serif; background: #0f172a; color: #e2e8f0; margin: 0; padding: 24px; }
-    .card { max-width: 520px; margin: 0 auto; background: #1e293b; padding: 24px; border-radius: 12px; }
-    label { display: block; margin-top: 12px; font-size: 14px; color: #94a3b8; }
-    input, button { width: 100%; box-sizing: border-box; margin-top: 6px; padding: 10px 12px; border-radius: 8px; border: 1px solid #334155; font-size: 15px; }
-    input { background: #0f172a; color: #f8fafc; }
-    button { background: #2563eb; color: #fff; border: none; font-weight: 600; cursor: pointer; margin-top: 16px; }
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #0f172a;
+      color: #e2e8f0;
+      margin: 0;
+      padding: 20px;
+    }
+    .card {
+      max-width: 720px;
+      margin: 0 auto 16px;
+      background: #1e293b;
+      padding: 20px;
+      border-radius: 12px;
+      border: 1px solid #334155;
+    }
+    label {
+      display: block;
+      margin-top: 12px;
+      font-size: 14px;
+      color: #94a3b8;
+    }
+    input, button {
+      width: 100%;
+      box-sizing: border-box;
+      margin-top: 6px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid #334155;
+      font-size: 15px;
+    }
+    input {
+      background: #0f172a;
+      color: #f8fafc;
+    }
+    button {
+      background: #2563eb;
+      color: #fff;
+      border: none;
+      font-weight: 600;
+      cursor: pointer;
+      margin-top: 14px;
+    }
     button:hover { background: #1d4ed8; }
+    button.secondary { background: #334155; }
+    button.secondary:hover { background: #475569; }
     .hidden { display: none; }
-    .status { margin-top: 12px; font-size: 14px; color: #38bdf8; }
-    .log { background: #0f172a; padding: 12px; border-radius: 8px; height: 160px; overflow: auto; font-family: monospace; font-size: 13px; margin-top: 12px; }
-    .row { display: flex; gap: 8px; margin-top: 10px; }
+    .status {
+      margin-top: 10px;
+      font-size: 14px;
+      color: #38bdf8;
+    }
+    .status.warn { color: #fbbf24; }
+    .status.err { color: #f87171; }
+    .screen-wrap {
+      display: flex;
+      justify-content: center;
+      background: #020617;
+      border-radius: 10px;
+      padding: 12px;
+      margin-top: 14px;
+      border: 1px solid #334155;
+    }
+    canvas#nes-screen {
+      width: 512px;
+      height: 480px;
+      max-width: 100%;
+      aspect-ratio: 256 / 240;
+      image-rendering: pixelated;
+      background: #000;
+    }
+    .controls-hint {
+      font-size: 13px;
+      color: #94a3b8;
+      margin-top: 10px;
+      line-height: 1.5;
+    }
+    .row {
+      display: flex;
+      gap: 8px;
+      margin-top: 10px;
+      align-items: center;
+    }
     .row input { margin-top: 0; }
-    .row button { width: auto; margin-top: 0; padding: 10px 16px; }
+    .row button { width: auto; margin-top: 0; padding: 10px 16px; white-space: nowrap; }
+    .log {
+      background: #0f172a;
+      padding: 10px 12px;
+      border-radius: 8px;
+      height: 140px;
+      overflow: auto;
+      font-family: ui-monospace, monospace;
+      font-size: 12px;
+      margin-top: 12px;
+      white-space: pre-wrap;
+    }
   </style>
 </head>
 <body>
+
+  <!-- Форма входа -->
   <div class="card" id="login-box">
-    <h2>Вход в NES-комнату</h2>
+    <h2 style="margin-top:0;">Вход в NES-комнату</h2>
     <label>WSS URL из Colab
       <input id="wss-url" placeholder="wss://xxxx.trycloudflare.com" />
     </label>
@@ -39,13 +124,33 @@
     <div class="status" id="login-status"></div>
   </div>
 
+  <!-- Игровая комната -->
   <div class="card hidden" id="lobby-box">
-    <h2 id="room-title">Комната</h2>
-    <div class="status" id="players-status">Ожидание игроков...</div>
+    <div class="row" style="justify-content:space-between; margin-top:0;">
+      <h2 id="room-title" style="margin:0;">Комната</h2>
+      <button id="disconnect-btn" class="secondary" style="width:auto; margin:0; padding:8px 12px;">Выйти</button>
+    </div>
 
-    <label>Загрузить локальный ROM (.nes)
+    <div class="status" id="conn-status">Статус: подключение...</div>
+    <div class="status" id="players-status">Игроки: —</div>
+
+    <label>Загрузить локальный ROM (.nes) — у обоих игроков должен быть одинаковый файл
       <input id="rom-file" type="file" accept=".nes" />
     </label>
+
+    <div class="row">
+      <button id="pause-btn" class="secondary">Пауза / Продолжить</button>
+      <button id="reset-btn" class="secondary">Сброс (Reset)</button>
+    </div>
+
+    <div class="screen-wrap">
+      <canvas id="nes-screen" width="256" height="240"></canvas>
+    </div>
+
+    <div class="controls-hint">
+      <b>Управление для вашего слота (P1 или P2):</b>
+      Стрелки — крестовина | <b>Z</b> — A | <b>X</b> — B | <b>Shift</b> — Select | <b>Enter</b> — Start
+    </div>
 
     <div class="log" id="log"></div>
 
@@ -53,91 +158,335 @@
       <input id="chat-input" placeholder="Сообщение другу..." />
       <button id="send-btn">Отправить</button>
     </div>
-    <button id="test-input-btn">Тест сигнала кнопки (A)</button>
   </div>
 
   <script>
+    // ---------- Состояние сети ----------
     let ws = null;
-    let mySlot = null;
+    let manualClose = false;
+    let reconnectTimer = null;
+    let reconnectAttempt = 0;
+    let authPayload = null;
+    let currentUrl = "";
+    let mySlot = null; // "P1" | "P2"
+
+    // ---------- Состояние эмулятора ----------
+    let nes = null;
+    let nesRunning = false;
+    let rafId = null;
+    let lastFrameTime = 0;
+    const FRAME_INTERVAL = 1000 / 60;
+
+    const canvas = document.getElementById("nes-screen");
+    const ctx = canvas.getContext("2d");
+    const imageData = ctx.createImageData(256, 240);
+    const frameBuf32 = new Uint32Array(imageData.data.buffer);
 
     const logEl = document.getElementById("log");
-    const addLog = (text) => {
-      logEl.textContent += text + "\n";
+    const connStatusEl = document.getElementById("conn-status");
+
+    function addLog(text) {
+      const time = new Date().toLocaleTimeString();
+      logEl.textContent += `[${time}] ${text}\n`;
       logEl.scrollTop = logEl.scrollHeight;
-    };
+    }
 
-    document.getElementById("connect-btn").addEventListener("click", () => {
-      const url = document.getElementById("wss-url").value.trim();
-      const room = document.getElementById("room").value.trim();
-      const nick = document.getElementById("nick").value.trim() || "Player";
-      const pin = document.getElementById("pin").value;
-      const statusEl = document.getElementById("login-status");
+    function setConnStatus(text, level = "") {
+      connStatusEl.textContent = text;
+      connStatusEl.className = "status" + (level ? ` ${level}` : "");
+    }
 
-      if (!url.startsWith("wss://")) {
-        statusEl.textContent = "Укажите корректный wss:// адрес.";
+    // ---------- Инициализация jsnes ----------
+    function initNES() {
+      if (typeof jsnes === "undefined") {
+        addLog("Ошибка: не удалось загрузить jsnes с CDN.");
         return;
       }
+      nes = new jsnes.NES({
+        onFrame(frameBuffer) {
+          for (let i = 0; i < frameBuffer.length; i++) {
+            // jsnes отдаёт 0x00BBGGRR, в ImageData нужен 0xFFBBGGRR
+            frameBuf32[i] = 0xff000000 | frameBuffer[i];
+          }
+          ctx.putImageData(imageData, 0, 0);
+        },
+        onAudioSample() {
+          // Аудио можно добавить позже через Web Audio API RingBuffer
+        }
+      });
+    }
 
-      statusEl.textContent = "Подключение...";
-      ws = new WebSocket(url);
+    function startLoop() {
+      if (nesRunning || !nes) return;
+      nesRunning = true;
+      lastFrameTime = performance.now();
+
+      function tick(now) {
+        if (!nesRunning) return;
+        const delta = now - lastFrameTime;
+        if (delta >= FRAME_INTERVAL) {
+          lastFrameTime = now - (delta % FRAME_INTERVAL);
+          nes.frame();
+        }
+        rafId = requestAnimationFrame(tick);
+      }
+      rafId = requestAnimationFrame(tick);
+    }
+
+    function stopLoop() {
+      nesRunning = false;
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = null;
+      }
+    }
+
+    function loadRomFile(file) {
+      if (!nes) initNES();
+      const reader = new FileReader();
+      reader.onload = function () {
+        try {
+          nes.loadROM(reader.result);
+          startLoop();
+          addLog(`ROM загружен: ${file.name}`);
+          if (ws && ws.readyState === WebSocket.OPEN) {
+            ws.send(JSON.stringify({ type: "rom_ready", name: file.name, size: file.size }));
+          }
+        } catch (err) {
+          addLog(`Ошибка загрузки ROM: ${err.message}`);
+        }
+      };
+      reader.readAsBinaryString(file);
+    }
+
+    // ---------- Маппинг кнопок ----------
+    function getKeyButton(code) {
+      if (typeof jsnes === "undefined") return null;
+      const C = jsnes.Controller;
+      switch (code) {
+        case "ArrowUp":    return { name: "UP",     id: C.BUTTON_UP };
+        case "ArrowDown":  return { name: "DOWN",   id: C.BUTTON_DOWN };
+        case "ArrowLeft":  return { name: "LEFT",   id: C.BUTTON_LEFT };
+        case "ArrowRight": return { name: "RIGHT",  id: C.BUTTON_RIGHT };
+        case "KeyZ":       return { name: "A",      id: C.BUTTON_A };
+        case "KeyX":       return { name: "B",      id: C.BUTTON_B };
+        case "ShiftLeft":
+        case "ShiftRight": return { name: "SELECT", id: C.BUTTON_SELECT };
+        case "Enter":      return { name: "START",  id: C.BUTTON_START };
+        default:           return null;
+      }
+    }
+
+    function buttonNameToId(name) {
+      const C = jsnes.Controller;
+      return {
+        UP: C.BUTTON_UP,
+        DOWN: C.BUTTON_DOWN,
+        LEFT: C.BUTTON_LEFT,
+        RIGHT: C.BUTTON_RIGHT,
+        A: C.BUTTON_A,
+        B: C.BUTTON_B,
+        SELECT: C.BUTTON_SELECT,
+        START: C.BUTTON_START
+      }[name];
+    }
+
+    function slotToPlayerIndex(slot) {
+      return slot === "P2" ? 2 : 1;
+    }
+
+    const pressedKeys = new Set();
+
+    function handleKey(e, isDown) {
+      // Не перехватываем ввод в текстовых полях
+      const tag = e.target && e.target.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA") return;
+      if (!mySlot || !nes) return;
+
+      const btn = getKeyButton(e.code);
+      if (!btn) return;
+      e.preventDefault();
+
+      if (isDown && pressedKeys.has(e.code)) return;
+      if (isDown) pressedKeys.add(e.code);
+      else pressedKeys.delete(e.code);
+
+      const player = slotToPlayerIndex(mySlot);
+      if (isDown) nes.buttonDown(player, btn.id);
+      else nes.buttonUp(player, btn.id);
+
+      if (ws && ws.readyState === WebSocket.OPEN) {
+        ws.send(JSON.stringify({
+          type: "input",
+          button: btn.name,
+          state: isDown ? "down" : "up"
+        }));
+      }
+    }
+
+    window.addEventListener("keydown", (e) => handleKey(e, true));
+    window.addEventListener("keyup", (e) => handleKey(e, false));
+
+    // ---------- WebSocket + автопереподключение ----------
+    function scheduleReconnect() {
+      if (manualClose || !authPayload || !currentUrl) return;
+      reconnectAttempt += 1;
+      const delayMs = Math.min(15000, 1000 * Math.pow(2, reconnectAttempt - 1));
+      setConnStatus(`Связь потеряна. Переподключение через ${Math.round(delayMs / 1000)} с...`, "warn");
+      addLog(`Повтор подключения #${reconnectAttempt} через ${delayMs} мс`);
+      clearTimeout(reconnectTimer);
+      reconnectTimer = setTimeout(() => {
+        connectSocket(true);
+      }, delayMs);
+    }
+
+    function connectSocket(isReconnect = false) {
+      const loginStatus = document.getElementById("login-status");
+      if (!isReconnect) {
+        loginStatus.textContent = "Подключение...";
+      } else {
+        setConnStatus("Переподключение...", "warn");
+      }
+
+      if (ws) {
+        try { ws.close(); } catch (_) {}
+      }
+
+      ws = new WebSocket(currentUrl);
 
       ws.onopen = () => {
-        ws.send(JSON.stringify({ type: "auth", room, nick, pin }));
+        reconnectAttempt = 0;
+        setConnStatus("Подключено. Авторизация...", "");
+        ws.send(JSON.stringify(authPayload));
       };
 
       ws.onmessage = (event) => {
         const msg = JSON.parse(event.data);
+
         if (msg.type === "auth_error") {
-          statusEl.textContent = msg.reason;
+          manualClose = true;
+          loginStatus.textContent = msg.reason;
+          setConnStatus(`Ошибка входа: ${msg.reason}`, "err");
           ws.close();
-        } else if (msg.type === "auth_ok") {
+          return;
+        }
+
+        if (msg.type === "auth_ok") {
           mySlot = msg.slot;
           document.getElementById("login-box").classList.add("hidden");
           document.getElementById("lobby-box").classList.remove("hidden");
           document.getElementById("room-title").textContent = `Комната: ${msg.room} (Вы: ${mySlot})`;
+          setConnStatus("Онлайн", "");
           renderPlayers(msg.players);
-          addLog(`Вы вошли как ${mySlot}`);
-        } else if (msg.type === "room_update") {
+          addLog(isReconnect ? `Переподключено как ${mySlot}` : `Вы вошли как ${mySlot}`);
+          if (!nes) initNES();
+          return;
+        }
+
+        if (msg.type === "room_update") {
           renderPlayers(msg.players);
           addLog("Состав комнаты обновлён.");
-        } else if (msg.type === "chat") {
+          return;
+        }
+
+        if (msg.type === "chat") {
           addLog(`[${msg.from_slot} ${msg.from_nick}]: ${msg.text}`);
-        } else if (msg.type === "rom_ready") {
+          return;
+        }
+
+        if (msg.type === "rom_ready") {
           addLog(`[${msg.from_slot}] загрузил ROM: ${msg.name} (${msg.size} байт)`);
-        } else if (msg.type === "input") {
-          addLog(`[${msg.from_slot}] кнопка ${msg.button} -> ${msg.state}`);
+          return;
+        }
+
+        if (msg.type === "input") {
+          if (!nes) return;
+          const btnId = buttonNameToId(msg.button);
+          if (btnId === undefined) return;
+          const player = slotToPlayerIndex(msg.from_slot);
+          if (msg.state === "down") nes.buttonDown(player, btnId);
+          else if (msg.state === "up") nes.buttonUp(player, btnId);
         }
       };
 
       ws.onerror = () => {
-        statusEl.textContent = "Ошибка соединения. Проверьте Colab и туннель.";
+        if (!isReconnect) {
+          loginStatus.textContent = "Ошибка соединения. Проверьте Colab и туннель.";
+        }
       };
-    });
+
+      ws.onclose = () => {
+        if (!manualClose) {
+          scheduleReconnect();
+        } else {
+          setConnStatus("Отключено", "warn");
+        }
+      };
+    }
 
     function renderPlayers(players) {
       const text = players.map(p => `${p.slot}: ${p.nick}`).join(" | ");
       document.getElementById("players-status").textContent = `Игроки: ${text || "нет"}`;
     }
 
-    document.getElementById("send-btn").addEventListener("click", () => {
-      const input = document.getElementById("chat-input");
-      if (!ws || ws.readyState !== 1 || !input.value.trim()) return;
-      ws.send(JSON.stringify({ type: "chat", text: input.value.trim() }));
-      addLog(`[Вы]: ${input.value.trim()}`);
-      input.value = "";
+    // ---------- UI обработчики ----------
+    document.getElementById("connect-btn").addEventListener("click", () => {
+      const url = document.getElementById("wss-url").value.trim();
+      const room = document.getElementById("room").value.trim() || "dendy-1";
+      const nick = document.getElementById("nick").value.trim() || "Player";
+      const pin = document.getElementById("pin").value;
+      const loginStatus = document.getElementById("login-status");
+
+      if (!url.startsWith("wss://")) {
+        loginStatus.textContent = "Укажите корректный wss:// адрес.";
+        return;
+      }
+
+      manualClose = false;
+      reconnectAttempt = 0;
+      currentUrl = url;
+      authPayload = { type: "auth", room, nick, pin };
+      connectSocket(false);
+    });
+
+    document.getElementById("disconnect-btn").addEventListener("click", () => {
+      manualClose = true;
+      clearTimeout(reconnectTimer);
+      stopLoop();
+      if (ws) ws.close();
+      document.getElementById("lobby-box").classList.add("hidden");
+      document.getElementById("login-box").classList.remove("hidden");
     });
 
     document.getElementById("rom-file").addEventListener("change", (e) => {
       const file = e.target.files[0];
-      if (!file || !ws || ws.readyState !== 1) return;
-      ws.send(JSON.stringify({ type: "rom_ready", name: file.name, size: file.size }));
-      addLog(`Выбрал ROM: ${file.name}`);
+      if (!file) return;
+      loadRomFile(file);
     });
 
-    document.getElementById("test-input-btn").addEventListener("click", () => {
-      if (!ws || ws.readyState !== 1) return;
-      ws.send(JSON.stringify({ type: "input", button: "A", state: "press" }));
-      addLog("[Вы] нажали A");
+    document.getElementById("pause-btn").addEventListener("click", () => {
+      if (!nes) return;
+      if (nesRunning) {
+        stopLoop();
+        addLog("Эмулятор на паузе.");
+      } else {
+        startLoop();
+        addLog("Эмулятор продолжен.");
+      }
+    });
+
+    document.getElementById("reset-btn").addEventListener("click", () => {
+      if (!nes) return;
+      nes.reset();
+      addLog("Эмулятор перезагружен (Reset).");
+    });
+
+    document.getElementById("send-btn").addEventListener("click", () => {
+      const input = document.getElementById("chat-input");
+      if (!ws || ws.readyState !== WebSocket.OPEN || !input.value.trim()) return;
+      ws.send(JSON.stringify({ type: "chat", text: input.value.trim() }));
+      addLog(`[Вы]: ${input.value.trim()}`);
+      input.value = "";
     });
   </script>
 </body>
