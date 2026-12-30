@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="app-version" content="v4.1-lockstep-softbuf" />
+  <meta name="app-version" content="v4.2-lockstep-bgack" />
   <title>Battletoads &amp; Double Dragon (NES) — Lockstep P2P</title>
   <script src="https://unpkg.com/jsnes@1.2.1/dist/jsnes.min.js" onerror="this.onerror=null;this.src='https://cdn.jsdelivr.net/npm/jsnes@1.2.1/dist/jsnes.min.js';"></script>
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" onerror="this.onerror=null;this.src='https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js';"></script>
@@ -140,7 +140,7 @@
   <header>
     <div class="brand">
       <span><span class="g">Battletoads</span> &amp; <span class="c">Double Dragon</span></span>
-      <span class="ver">v4.1 · softbuf</span>
+      <span class="ver">v4.2 · bgack</span>
     </div>
     <span class="pill" id="status">Готово</span>
   </header>
@@ -148,7 +148,7 @@
   <main id="lobby">
     <section class="box">
       <h2>Игрок 1 (Хост — порт 1)</h2>
-      <div class="note">Оба игрока должны выбрать <b>идентичный</b> файл <code>.nes</code>. Кадры эмуляции синхронизируются по номеру кадра с мягким буфером.</div>
+      <div class="note">Оба игрока должны выбрать <b>идентичный</b> файл <code>.nes</code>. Кадры эмуляции синхронизируются по номеру кадра с мягким буфером и фоновой отправкой.</div>
       <input id="rom-host" type="file" accept=".nes" />
       <div class="row">
         <label class="note" for="delay-select" style="flex:1 1 auto;">Задержка ввода (кадры):</label>
@@ -187,6 +187,7 @@
         <span id="role">Игрок</span>
         <span id="info">Оффлайн</span>
         <span id="frame-tag" class="tag">#0</span>
+        <span id="ack-tag" class="tag">ack: 0</span>
         <span id="wait-tag" class="tag">ok</span>
         <span id="ping-tag" class="tag">ping: —</span>
       </div>
@@ -228,6 +229,7 @@
   const REDUNDANCY = 4;
   const MAX_HOLD_FRAMES = 2;
   const HEARTBEAT_MS = 120;
+  const BG_SEND_MS = 50;
   const RTC_CFG = {
     config: {
       iceServers: [
@@ -247,7 +249,7 @@
   const statusEl = $('status'), logEl = $('log'), lobbyEl = $('lobby'), stageEl = $('stage');
   const canvas = $('canvas'), ctx = canvas.getContext('2d');
   const infoEl = $('info'), roleEl = $('role'), frameEl = $('frame-tag');
-  const waitEl = $('wait-tag'), pingEl = $('ping-tag');
+  const ackEl = $('ack-tag'), waitEl = $('wait-tag'), pingEl = $('ping-tag');
   const codeInput = $('code-input'), codePanel = $('code-panel'), codeVal = $('code-val');
   const btnTgStage = $('btn-tg-stage');
 
@@ -262,11 +264,11 @@
 
   let inputDelay = 4;
   let simFrame = 0;
+  let peerAckFrame = 0;
   let lastSentFrame = -1;
   let lastAppliedP1 = 0;
   let lastAppliedP2 = 0;
 
-  // Мягкий буфер удалённого ввода и редкий heartbeat
   let lastPeerMask = 0;
   let peerMissStreak = 0;
   let lastHeartbeatAt = 0;
@@ -281,6 +283,7 @@
   let rafId = null;
   let lastTick = 0;
   let pingTimer = null;
+  let bgSenderTimer = null;
   let resyncing = false;
 
   const setPill = (cls, txt) => { statusEl.className = 'pill ' + cls; statusEl.textContent = txt; };
@@ -388,9 +391,27 @@
       lastHeartbeatAt = now;
       conn.send({
         type: 'in',
+        ack: simFrame,
         base: lastSentFrame,
         frames: packRecentLocalInputs(lastSentFrame)
       });
+    }
+  }
+
+  function startBgInputSender() {
+    stopBgInputSender();
+    bgSenderTimer = setInterval(() => {
+      if (!nes || resyncing || !conn || !conn.open || !netReady) return;
+      const now = performance.now();
+      const targetHorizon = Math.max(simFrame + inputDelay, lastSentFrame + 1);
+      flushLocalInputs(targetHorizon, now);
+    }, BG_SEND_MS);
+  }
+
+  function stopBgInputSender() {
+    if (bgSenderTimer) {
+      clearInterval(bgSenderTimer);
+      bgSenderTimer = null;
     }
   }
 
@@ -412,6 +433,7 @@
     });
     nes.loadROM(romBinary);
     simFrame = 0;
+    peerAckFrame = 0;
     lastSentFrame = -1;
     lastAppliedP1 = 0;
     lastAppliedP2 = 0;
@@ -421,6 +443,7 @@
     localInputs.clear();
     remoteInputs.clear();
     samples = [];
+    ackEl.textContent = 'ack: 0';
   }
 
   function stepOneFrame(p1Mask, p2Mask) {
@@ -478,7 +501,10 @@
     if (isHost) stepOneFrame(myMask, peerMask);
     else stepOneFrame(peerMask, myMask);
 
-    if (simFrame % 12 === 0) frameEl.textContent = '#' + simFrame;
+    if (simFrame % 12 === 0) {
+      frameEl.textContent = '#' + simFrame;
+      ackEl.textContent = 'ack: ' + peerAckFrame;
+    }
     cleanupOldBuffers();
   }
 
@@ -561,6 +587,7 @@
         }
         inputDelay = Math.max(inputDelay, Number(m.delay) || 4);
         netReady = true;
+        startBgInputSender();
         if (isHost) {
           const syncTo = Math.max(simFrame, Number(m.frame) || 0) + 15;
           c.send({ type: 'resync', frame: syncTo });
@@ -571,10 +598,16 @@
         }
         return;
       }
-      if (m.type === 'in' && Array.isArray(m.frames)) {
-        for (const pair of m.frames) {
-          if (Array.isArray(pair) && pair.length === 2) {
-            remoteInputs.set(pair[0] | 0, pair[1] | 0);
+      if (m.type === 'in') {
+        if (typeof m.ack === 'number') {
+          peerAckFrame = Math.max(peerAckFrame, m.ack | 0);
+          ackEl.textContent = 'ack: ' + peerAckFrame;
+        }
+        if (Array.isArray(m.frames)) {
+          for (const pair of m.frames) {
+            if (Array.isArray(pair) && pair.length === 2) {
+              remoteInputs.set(pair[0] | 0, pair[1] | 0);
+            }
           }
         }
         return;
@@ -587,12 +620,14 @@
       }
       if (m.type === 'resync') {
         netReady = true;
+        startBgInputSender();
         performDeterministicResync(Number(m.frame) || 0);
       }
     });
 
     c.on('close', () => {
       netReady = false;
+      stopBgInputSender();
       stopPing();
       setPill('wait', 'Связь прервана');
       infoEl.textContent = isHost ? 'Код: ' + roomCode : 'Нет связи';
@@ -729,6 +764,7 @@
   document.addEventListener('visibilitychange', () => { if (document.hidden) releaseAll(); });
 
   $('btn-exit').onclick = () => {
+    stopBgInputSender();
     stopPing();
     if (rafId) cancelAnimationFrame(rafId);
     if (peer) peer.destroy();
