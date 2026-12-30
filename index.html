@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="app-version" content="v2.2 (2026-12-30)" />
-  <title>Battletoads &amp; Double Dragon (NES) — P2P</title>
+  <meta name="app-version" content="v3.0 (2026-12-30)" />
+  <title>Battletoads &amp; Double Dragon (NES) — P2P Sync</title>
   <script src="https://unpkg.com/jsnes@1.2.1/dist/jsnes.min.js" onerror="this.onerror=null;this.src='https://cdn.jsdelivr.net/npm/jsnes@1.2.1/dist/jsnes.min.js';"></script>
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" onerror="this.onerror=null;this.src='https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js';"></script>
   <style>
@@ -111,6 +111,7 @@
     .btn-host { border-color: var(--green); color: var(--green); background: rgba(57,255,20,.12); }
     .btn-join { border-color: var(--cyan); color: var(--cyan); background: rgba(0,212,255,.12); }
     .btn-tg { border-color: var(--tg); color: #8ad8ff; background: rgba(38,165,228,.16); }
+    .btn-sync { border-color: var(--warn); color: var(--warn); background: rgba(255,183,3,.14); }
     .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
     .code-panel {
       display: none;
@@ -149,7 +150,7 @@
       border-bottom: 1px solid var(--line);
       font-size: 11px;
     }
-    .bar-meta { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .bar-meta { display: flex; align-items: center; gap: 6px; min-width: 0; flex-wrap: wrap; }
     .ping-tag {
       font-family: ui-monospace, monospace;
       padding: 2px 6px;
@@ -162,7 +163,7 @@
     .ping-good { color: var(--green); border-color: rgba(57,255,20,.4); }
     .ping-mid { color: var(--warn); border-color: rgba(255,183,3,.45); }
     .ping-bad { color: var(--red); border-color: rgba(255,77,109,.5); }
-    .bar button { padding: 4px 9px; font-size: 11px; border-radius: 7px; }
+    .bar button { padding: 4px 8px; font-size: 11px; border-radius: 7px; }
     .screen {
       flex: 1 1 auto;
       min-height: 0;
@@ -172,7 +173,7 @@
       position: relative;
       background: #000;
     }
-    canvas, video {
+    canvas {
       width: 100%;
       height: 100%;
       max-width: 100%;
@@ -181,20 +182,6 @@
       object-fit: contain;
       image-rendering: pixelated;
       background: #000;
-    }
-    video { display: none; }
-    #btn-sound {
-      display: none;
-      position: absolute;
-      bottom: 10px;
-      left: 50%;
-      transform: translateX(-50%);
-      padding: 6px 12px;
-      font-size: 12px;
-      border-radius: 999px;
-      border-color: var(--cyan);
-      color: var(--cyan);
-      background: rgba(16,21,32,.92);
     }
 
     .pad {
@@ -261,7 +248,7 @@
   <header>
     <div class="brand">
       <span><span class="g">Battletoads</span> &amp; <span class="c">Double Dragon</span></span>
-      <span class="ver" id="ver">v2.2 · 30.12.26</span>
+      <span class="ver" id="ver">v3.0 · 30.12.26</span>
     </div>
     <span class="pill" id="status">Готово</span>
   </header>
@@ -269,8 +256,8 @@
   <main id="lobby">
     <section class="box">
       <h2>Игрок 1 (Хост)</h2>
-      <div class="note">Выберите файл <b>.nes</b> и нажмите «Запустить игру». Комната создастся автоматически.</div>
-      <input id="rom" type="file" accept=".nes" />
+      <div class="note">Выберите одинаковый файл <b>.nes</b> у обоих игроков. Видеопоток отключён — передаются только кнопки.</div>
+      <input id="rom-host" type="file" accept=".nes" />
       <button id="btn-start-host" class="btn-host" type="button">Запустить игру и создать код</button>
       <div id="code-panel" class="code-panel">
         <span id="code-val">----</span>
@@ -283,9 +270,10 @@
 
     <section class="box">
       <h2>Игрок 2 (Друг)</h2>
-      <div class="note">Файл не нужен. Введите код комнаты или откройте ссылку из Telegram.</div>
+      <div class="note">Выберите тот же файл <b>.nes</b>, введите код комнаты (или откройте ссылку из Telegram) и подключитесь.</div>
+      <input id="rom-join" type="file" accept=".nes" />
       <input id="code-input" type="text" inputmode="numeric" maxlength="6" placeholder="Код комнаты (например 4821)" />
-      <button id="btn-join" class="btn-join" type="button">Подключиться к комнате</button>
+      <button id="btn-join" class="btn-join" type="button">Запустить и подключиться</button>
     </section>
 
     <div id="log"></div>
@@ -295,10 +283,11 @@
     <div class="bar">
       <div class="bar-meta">
         <span id="role">Игрок</span>
-        <span id="info">Ожидание...</span>
+        <span id="info">Локально</span>
         <span id="ping-tag" class="ping-tag">ping: —</span>
       </div>
       <div class="row" style="gap:5px;">
+        <button id="btn-resync" class="btn-sync" type="button">Синхр.</button>
         <button id="btn-tg-stage" class="btn-tg" type="button" style="display:none;">Telegram</button>
         <button id="btn-exit" type="button">Выход</button>
       </div>
@@ -306,8 +295,6 @@
 
     <div class="screen">
       <canvas id="canvas" width="256" height="240"></canvas>
-      <video id="video" autoplay playsinline muted></video>
-      <button id="btn-sound" type="button">Включить звук</button>
     </div>
 
     <div class="pad">
@@ -332,7 +319,7 @@
 
 <script>
 (() => {
-  const PREFIX = 'btdd-v2-1000437-';
+  const PREFIX = 'btdd-v3-1000437-';
   const RTC_CFG = {
     config: {
       iceServers: [
@@ -349,7 +336,6 @@
   const stageEl = $('stage');
   const canvas = $('canvas');
   const ctx = canvas.getContext('2d');
-  const video = $('video');
   const infoEl = $('info');
   const roleEl = $('role');
   const pingEl = $('ping-tag');
@@ -357,20 +343,21 @@
   const codePanel = $('code-panel');
   const codeVal = $('code-val');
   const btnTgStage = $('btn-tg-stage');
-  const btnSound = $('btn-sound');
 
   let nes = null;
   let timer = null;
   let pingTimer = null;
+  let frameCounter = 0;
   let isHost = false;
   let roomCode = '';
+  let romSignature = '';
   let peer = null;
   let conn = null;
   let audioCtx = null;
-  let audioDest = null;
   let samples = [];
 
   const activePointers = new Map();
+  const localBtnState = Object.create(null);
 
   const setPill = (cls, txt) => { statusEl.className = 'pill ' + cls; statusEl.textContent = txt; };
   const log = (txt) => { logEl.textContent = txt; };
@@ -392,7 +379,7 @@
     stopPingLoop();
     const sendProbe = () => {
       if (!conn || !conn.open) return;
-      conn.send({ t: performance.now() });
+      conn.send({ type: 'ping_rtt', t: performance.now() });
     };
     sendProbe();
     pingTimer = setInterval(sendProbe, 2000);
@@ -415,7 +402,7 @@
   const qRoom = new URLSearchParams(location.search).get('room');
   if (qRoom) {
     codeInput.value = qRoom.replace(/\D/g, '').slice(0, 6);
-    log('Код ' + codeInput.value + ' подставлен из ссылки.');
+    log('Код ' + codeInput.value + ' подставлен из ссылки. Выберите тот же .nes файл.');
   }
 
   function inviteUrl() {
@@ -423,7 +410,7 @@
   }
   function shareTg() {
     if (!roomCode) return;
-    const text = 'Заходи в Battletoads & Double Dragon! Код: ' + roomCode;
+    const text = 'Заходи в Battletoads & Double Dragon (локальный sync)! Код: ' + roomCode;
     window.open('https://t.me/share/url?url=' + encodeURIComponent(inviteUrl()) + '&text=' + encodeURIComponent(text), '_blank');
   }
   $('btn-tg-lobby').onclick = shareTg;
@@ -449,10 +436,6 @@
         }
       };
       node.connect(audioCtx.destination);
-      if (audioCtx.createMediaStreamDestination) {
-        audioDest = audioCtx.createMediaStreamDestination();
-        node.connect(audioDest);
-      }
     } catch (_) { audioCtx = null; }
   }
 
@@ -481,10 +464,15 @@
   }
 
   function sendBtn(btnName, down) {
-    if (isHost) {
-      applyPadState(1, btnName, down);
-    } else if (conn && conn.open) {
-      conn.send({ btn: btnName, down: !!down });
+    const next = !!down;
+    if (localBtnState[btnName] === next) return;
+    localBtnState[btnName] = next;
+
+    const myPlayer = isHost ? 1 : 2;
+    applyPadState(myPlayer, btnName, next);
+
+    if (conn && conn.open) {
+      conn.send({ type: 'input', btn: btnName, down: next, f: frameCounter });
     }
   }
 
@@ -494,6 +482,19 @@
       sendBtn(entry.btn, false);
     }
     activePointers.clear();
+    for (const btn of Object.keys(localBtnState)) {
+      if (localBtnState[btn]) sendBtn(btn, false);
+    }
+  }
+
+  function computeRomSignature(bytes) {
+    let h = 2166136261 >>> 0;
+    const step = Math.max(1, Math.floor(bytes.length / 4096));
+    for (let i = 0; i < bytes.length; i += step) {
+      h ^= bytes[i];
+      h = Math.imul(h, 16777619) >>> 0;
+    }
+    return bytes.length + ':' + h.toString(16);
   }
 
   function startNes(bytes) {
@@ -522,10 +523,13 @@
       bin += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
     }
     nes.loadROM(bin);
+    frameCounter = 0;
 
     timer = setInterval(() => {
-      try { nes.frame(); }
-      catch (err) {
+      try {
+        nes.frame();
+        frameCounter++;
+      } catch (err) {
         clearInterval(timer);
         setPill('err', 'Сбой NES');
         infoEl.textContent = err.message || 'Ошибка кадра';
@@ -533,57 +537,85 @@
     }, 1000 / 60);
   }
 
-  function sendVideo(peerId) {
-    if (!peer || !peerId || typeof canvas.captureStream !== 'function') return;
-    try {
-      const stream = canvas.captureStream(18);
-      if (audioDest && audioDest.stream.getAudioTracks().length) {
-        audioDest.stream.getAudioTracks().forEach((t) => stream.addTrack(t));
+  function hardResetToFrame(targetFrame) {
+    releaseAllPointers();
+    if (!nes) return;
+    nes.reset();
+    samples = [];
+    frameCounter = typeof targetFrame === 'number' ? targetFrame : 0;
+    infoEl.textContent = 'Синхр. #' + frameCounter;
+  }
+
+  function bindDataChannel(c) {
+    conn = c;
+    const onOpen = () => {
+      setPill('ok', 'Вдвоём');
+      infoEl.textContent = isHost ? 'Друг подключён' : 'Комната ' + roomCode;
+      conn.send({ type: 'hello', rom: romSignature });
+      startPingLoop();
+    };
+    if (c.open) onOpen();
+    else c.on('open', onOpen);
+
+    c.on('data', (m) => {
+      if (!m || !m.type) return;
+      if (m.type === 'ping_rtt' && typeof m.t === 'number') {
+        c.send({ type: 'pong_rtt', t: m.t });
+        return;
       }
-      peer.call(peerId, stream);
-    } catch (_) {}
+      if (m.type === 'pong_rtt' && typeof m.t === 'number') {
+        setPingDisplay(performance.now() - m.t);
+        return;
+      }
+      if (m.type === 'hello') {
+        if (m.rom && romSignature && m.rom !== romSignature) {
+          infoEl.textContent = 'Разные .nes! Нажмите Синхр.';
+        }
+        return;
+      }
+      if (m.type === 'input') {
+        const remotePlayer = isHost ? 2 : 1;
+        applyPadState(remotePlayer, m.btn, !!m.down);
+        return;
+      }
+      if (m.type === 'resync_req' && isHost) {
+        const syncFrame = frameCounter + 10;
+        hardResetToFrame(syncFrame);
+        c.send({ type: 'resync', frame: syncFrame });
+        return;
+      }
+      if (m.type === 'resync') {
+        hardResetToFrame(m.frame);
+      }
+    });
+
+    c.on('close', () => {
+      stopPingLoop();
+      setPill('wait', 'Друг вышел');
+      infoEl.textContent = isHost ? 'Код: ' + roomCode : 'Нет связи';
+    });
   }
 
   function initHostPeer() {
     if (!window.Peer) {
       setPill('err', 'Оффлайн');
-      infoEl.textContent = 'PeerJS не загрузился (игра идёт локально)';
+      infoEl.textContent = 'PeerJS не загрузился (локально)';
       return;
     }
     peer = new window.Peer(PREFIX + roomCode, RTC_CFG);
     peer.on('open', () => setPill('wait', 'Код: ' + roomCode));
-    peer.on('connection', (c) => {
-      conn = c;
-      const ready = () => {
-        setPill('ok', 'Вдвоём');
-        infoEl.textContent = 'Друг подключён';
-        sendVideo(c.peer);
-        startPingLoop();
-      };
-      if (c.open) ready(); else c.on('open', ready);
-      c.on('data', (m) => {
-        if (!m) return;
-        if (typeof m.t === 'number') { c.send({ pongT: m.t }); return; }
-        if (typeof m.pongT === 'number') { setPingDisplay(performance.now() - m.pongT); return; }
-        if (m.ping) { c.send({ pong: 1 }); sendVideo(c.peer); return; }
-        if (m.btn) applyPadState(2, m.btn, !!m.down);
-      });
-      c.on('close', () => {
-        stopPingLoop();
-        setPill('wait', 'Друг вышел');
-        infoEl.textContent = 'Код: ' + roomCode;
-      });
-    });
+    peer.on('connection', bindDataChannel);
     peer.on('error', (e) => { setPill('err', 'P2P'); infoEl.textContent = e.type || 'Ошибка'; });
   }
 
   $('btn-start-host').onclick = async () => {
-    const file = $('rom').files && $('rom').files[0];
-    if (!file) { setPill('err', 'Нет файла'); log('Выберите файл .nes'); return; }
+    const file = $('rom-host').files && $('rom-host').files[0];
+    if (!file) { setPill('err', 'Нет файла'); log('Выберите файл .nes для Хоста'); return; }
     if (!window.jsnes) { setPill('err', 'Нет jsnes'); log('Не загрузился jsnes с CDN'); return; }
 
     try {
       const bytes = new Uint8Array(await file.arrayBuffer());
+      romSignature = computeRomSignature(bytes);
       isHost = true;
       roomCode = String(Math.floor(1000 + Math.random() * 9000));
       codeVal.textContent = roomCode;
@@ -591,8 +623,6 @@
 
       lobbyEl.style.display = 'none';
       stageEl.style.display = 'flex';
-      canvas.style.display = 'block';
-      video.style.display = 'none';
       btnTgStage.style.display = 'inline-block';
       roleEl.textContent = 'Игрок 1';
       infoEl.textContent = 'Код: ' + roomCode;
@@ -607,60 +637,59 @@
     }
   };
 
-  $('btn-join').onclick = () => {
+  $('btn-join').onclick = async () => {
+    const file = $('rom-join').files && $('rom-join').files[0];
     const code = (codeInput.value || '').trim();
+    if (!file) { setPill('err', 'Нет файла'); log('Выберите тот же файл .nes, что и у Хоста'); return; }
     if (!code) { log('Введите код комнаты'); return; }
+    if (!window.jsnes) { setPill('err', 'Нет jsnes'); log('Не загрузился jsnes с CDN'); return; }
     if (!window.Peer) { setPill('err', 'Нет PeerJS'); log('Не загрузился PeerJS'); return; }
 
-    isHost = false;
-    roomCode = code;
-    lobbyEl.style.display = 'none';
-    stageEl.style.display = 'flex';
-    canvas.style.display = 'none';
-    video.style.display = 'block';
-    btnTgStage.style.display = 'none';
-    roleEl.textContent = 'Игрок 2';
-    infoEl.textContent = 'Подключение к ' + code + '...';
-    setPill('wait', 'Связь...');
+    try {
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      romSignature = computeRomSignature(bytes);
+      isHost = false;
+      roomCode = code;
 
-    peer = new window.Peer(RTC_CFG);
-    peer.on('open', () => {
-      conn = peer.connect(PREFIX + code, { reliable: false });
-      conn.on('open', () => {
-        setPill('ok', 'Вдвоём');
-        infoEl.textContent = 'Ждём видео...';
-        conn.send({ ping: 1 });
-        startPingLoop();
+      lobbyEl.style.display = 'none';
+      stageEl.style.display = 'flex';
+      btnTgStage.style.display = 'none';
+      roleEl.textContent = 'Игрок 2';
+      infoEl.textContent = 'Связь с ' + code + '...';
+      setPill('wait', 'Связь...');
+
+      startNes(bytes);
+
+      peer = new window.Peer(RTC_CFG);
+      peer.on('open', () => {
+        const c = peer.connect(PREFIX + code, { reliable: true });
+        bindDataChannel(c);
       });
-      conn.on('data', (m) => {
-        if (!m) return;
-        if (typeof m.t === 'number') { conn.send({ pongT: m.t }); return; }
-        if (typeof m.pongT === 'number') { setPingDisplay(performance.now() - m.pongT); return; }
-        if (m.pong) infoEl.textContent = 'Комната ' + code;
-      });
-      conn.on('close', () => {
-        stopPingLoop();
-        setPill('err', 'Отключено');
-        infoEl.textContent = 'Хост вышел';
-      });
-    });
-    peer.on('call', (call) => {
-      call.answer();
-      call.on('stream', (stream) => {
-        video.srcObject = stream;
-        video.muted = true;
-        video.play().catch(() => {});
-        infoEl.textContent = 'В игре · ' + code;
-        btnSound.style.display = 'block';
-      });
-    });
-    peer.on('error', (e) => { setPill('err', 'P2P'); infoEl.textContent = e.type || 'Ошибка'; });
+      peer.on('error', (e) => { setPill('err', 'P2P'); infoEl.textContent = e.type || 'Ошибка'; });
+    } catch (err) {
+      stageEl.style.display = 'none';
+      lobbyEl.style.display = 'flex';
+      setPill('err', 'Ошибка ROM');
+      log('Не удалось запустить ROM: ' + (err.message || err));
+    }
   };
 
-  btnSound.onclick = () => {
-    video.muted = false;
-    video.play().catch(() => {});
-    btnSound.style.display = 'none';
+  $('btn-resync').onclick = () => {
+    if (!nes) return;
+    if (!isHost) {
+      if (conn && conn.open) {
+        conn.send({ type: 'resync_req' });
+        infoEl.textContent = 'Запрос синхр...';
+      } else {
+        hardResetToFrame(0);
+      }
+      return;
+    }
+    const syncFrame = frameCounter + 10;
+    hardResetToFrame(syncFrame);
+    if (conn && conn.open) {
+      conn.send({ type: 'resync', frame: syncFrame });
+    }
   };
 
   document.querySelectorAll('[data-btn]').forEach((el) => {
