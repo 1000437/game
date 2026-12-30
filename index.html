@@ -3,10 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="app-version" content="v1.3 (2026-12-30)" />
+  <meta name="app-version" content="v1.4 (2026-12-30)" />
   <title>Battletoads &amp; Double Dragon (NES) — P2P Онлайн</title>
-  <script src="https://unpkg.com/jsnes@1.2.1/dist/jsnes.min.js"></script>
-  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <script src="https://unpkg.com/jsnes@1.2.1/dist/jsnes.min.js" onerror="this.onerror=null;this.src='https://cdn.jsdelivr.net/npm/jsnes@1.2.1/dist/jsnes.min.js';"></script>
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" onerror="this.onerror=null;this.src='https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js';"></script>
   <style>
     :root {
       --bg: #0a0d12;
@@ -41,12 +41,7 @@
       font-size: 13px;
       flex-shrink: 0;
     }
-    .header-left {
-      display: flex;
-      align-items: center;
-      gap: 7px;
-      min-width: 0;
-    }
+    .header-left { display: flex; align-items: center; gap: 7px; min-width: 0; }
     .title { font-weight: 800; letter-spacing: 0.3px; white-space: nowrap; }
     .version-badge {
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
@@ -92,7 +87,7 @@
       gap: 10px;
     }
     .card h2 { margin: 0; font-size: 15px; }
-    .hint { font-size: 12px; color: var(--muted); line-height: 1.4; }
+    .hint { font-size: 12px; color: var(--muted); line-height: 1.4; word-break: break-word; }
     input[type="file"], input[type="text"] {
       width: 100%;
       padding: 10px 12px;
@@ -216,11 +211,7 @@
       border-top: 1px solid var(--border);
       z-index: 5;
     }
-    .mid-btns {
-      display: flex;
-      justify-content: center;
-      gap: 12px;
-    }
+    .mid-btns { display: flex; justify-content: center; gap: 12px; }
     .main-pads {
       display: flex;
       justify-content: space-between;
@@ -253,17 +244,8 @@
       color: #fff;
       transform: scale(0.95);
     }
-    .sys-btn {
-      padding: 6px 16px;
-      font-size: 11px;
-      border-radius: 999px;
-      letter-spacing: 0.6px;
-    }
-    .ab-group {
-      display: flex;
-      gap: clamp(10px, 3vw, 18px);
-      align-items: center;
-    }
+    .sys-btn { padding: 6px 16px; font-size: 11px; border-radius: 999px; letter-spacing: 0.6px; }
+    .ab-group { display: flex; gap: clamp(10px, 3vw, 18px); align-items: center; }
     .ab-btn {
       width: clamp(54px, 15vw, 66px);
       height: clamp(54px, 15vw, 66px);
@@ -299,7 +281,7 @@
   <header>
     <div class="header-left">
       <div class="title"><span class="toad">Battletoads</span> &amp; <span class="dragon">Double Dragon</span></div>
-      <span id="app-version" class="version-badge">v1.3 · 30.12.26</span>
+      <span id="app-version" class="version-badge">v1.4 · 30.12.26</span>
     </div>
     <div id="status" class="status">P2P Онлайн</div>
   </header>
@@ -375,7 +357,7 @@
   </section>
 
   <script>
-    const APP_VERSION = 'v1.3 · 30.12.26';
+    const APP_VERSION = 'v1.4 · 30.12.26';
     const PEER_PREFIX = 'btdd-nes-1000437-';
     const PEER_CONFIG = {
       config: {
@@ -386,20 +368,6 @@
         ]
       }
     };
-
-    const BTN_MAP = {
-      A: jsnes.Controller.BUTTON_A,
-      B: jsnes.Controller.BUTTON_B,
-      SELECT: jsnes.Controller.BUTTON_SELECT,
-      START: jsnes.Controller.BUTTON_START,
-      UP: jsnes.Controller.BUTTON_UP,
-      DOWN: jsnes.Controller.BUTTON_DOWN,
-      LEFT: jsnes.Controller.BUTTON_LEFT,
-      RIGHT: jsnes.Controller.BUTTON_RIGHT
-    };
-
-    const versionEl = document.getElementById('app-version');
-    if (versionEl) versionEl.textContent = APP_VERSION;
 
     const statusEl = document.getElementById('status');
     const menuEl = document.getElementById('menu');
@@ -416,6 +384,40 @@
     const codeText = document.getElementById('room-code-text');
     const joinInput = document.getElementById('join-code');
     const btnTgGame = document.getElementById('btn-tg-game');
+
+    document.getElementById('app-version').textContent = APP_VERSION;
+
+    function setStatus(cls, text) {
+      statusEl.className = 'status ' + cls;
+      statusEl.textContent = text;
+    }
+
+    window.addEventListener('error', (ev) => {
+      setStatus('err', 'Ошибка JS');
+      const msg = (ev && ev.message) ? ev.message : 'Неизвестная ошибка';
+      menuLog.textContent = 'Ошибка: ' + msg;
+      peerInfo.textContent = msg;
+    });
+    window.addEventListener('unhandledrejection', (ev) => {
+      setStatus('err', 'Ошибка Promise');
+      const reason = ev && ev.reason ? (ev.reason.message || String(ev.reason)) : 'Promise rejected';
+      menuLog.textContent = 'Ошибка: ' + reason;
+    });
+
+    function getBtnMap() {
+      if (!window.jsnes || !window.jsnes.Controller) return null;
+      const c = window.jsnes.Controller;
+      return {
+        A: c.BUTTON_A,
+        B: c.BUTTON_B,
+        SELECT: c.BUTTON_SELECT,
+        START: c.BUTTON_START,
+        UP: c.BUTTON_UP,
+        DOWN: c.BUTTON_DOWN,
+        LEFT: c.BUTTON_LEFT,
+        RIGHT: c.BUTTON_RIGHT
+      };
+    }
 
     let peer = null;
     let dataConn = null;
@@ -434,15 +436,9 @@
       menuLog.textContent = 'Код комнаты ' + joinInput.value + ' подставлен! Нажмите «Подключиться».';
     }
 
-    function setStatus(cls, text) {
-      statusEl.className = 'status ' + cls;
-      statusEl.textContent = text;
-    }
-
     function shareToTelegram(code) {
       if (!code) return;
-      const baseUrl = location.origin + location.pathname;
-      const inviteUrl = baseUrl + '?room=' + encodeURIComponent(code);
+      const inviteUrl = location.origin + location.pathname + '?room=' + encodeURIComponent(code);
       const text = 'Заходи в Battletoads & Double Dragon! Код комнаты: ' + code;
       const tgUrl = 'https://t.me/share/url?url=' + encodeURIComponent(inviteUrl) + '&text=' + encodeURIComponent(text);
       window.open(tgUrl, '_blank');
@@ -492,6 +488,9 @@
     }
 
     function startEmulator(romBinaryStr) {
+      if (!window.jsnes || !window.jsnes.NES) {
+        throw new Error('Библиотека jsnes не загружена');
+      }
       if (frameTimer) clearInterval(frameTimer);
 
       const imageData = ctx.createImageData(256, 240);
@@ -499,7 +498,7 @@
       const buf8 = new Uint8ClampedArray(buf);
       const buf32 = new Uint32Array(buf);
 
-      nes = new jsnes.NES({
+      nes = new window.jsnes.NES({
         onFrame: (frameBuffer) => {
           for (let i = 0; i < frameBuffer.length; i++) {
             buf32[i] = 0xff000000 | frameBuffer[i];
@@ -550,16 +549,18 @@
     document.getElementById('btn-host').addEventListener('click', () => {
       const file = romInput.files && romInput.files[0];
       if (!file) {
+        setStatus('err', 'Нет ROM');
         menuLog.textContent = 'Сначала выберите файл .nes!';
         return;
       }
+      if (!window.jsnes) {
+        setStatus('err', 'Нет jsnes');
+        menuLog.textContent = 'Эмулятор jsnes не загрузился (проверьте интернет или CDN).';
+        return;
+      }
 
-      initAudioOnGesture();
-      isHost = true;
-      currentRoomCode = String(Math.floor(1000 + Math.random() * 9000));
-      codeText.textContent = currentRoomCode;
-      codeBox.style.display = 'flex';
-      setStatus('wait', 'Код: ' + currentRoomCode);
+      setStatus('wait', 'Чтение ROM...');
+      menuLog.textContent = 'Читаем файл ' + file.name + '...';
 
       const reader = new FileReader();
       reader.onerror = () => {
@@ -568,7 +569,21 @@
       };
       reader.onload = (e) => {
         try {
-          const romStr = arrayBufferToBinaryString(e.target.result);
+          const buf = e.target.result;
+          const header = new Uint8Array(buf.slice(0, 4));
+          const isINES = header[0] === 0x4e && header[1] === 0x45 && header[2] === 0x53 && header[3] === 0x1a;
+          if (!isINES) {
+            setStatus('err', 'Не .nes');
+            menuLog.textContent = 'Файл не похож на стандартный NES ROM (нужен распакованный .nes).';
+            return;
+          }
+
+          isHost = true;
+          currentRoomCode = String(Math.floor(1000 + Math.random() * 9000));
+          codeText.textContent = currentRoomCode;
+          codeBox.style.display = 'flex';
+
+          const romStr = arrayBufferToBinaryString(buf);
           menuEl.style.display = 'none';
           gameView.style.display = 'flex';
           roleLabel.textContent = 'Игрок 1';
@@ -579,7 +594,13 @@
 
           startEmulator(romStr);
 
-          peer = new Peer(PEER_PREFIX + currentRoomCode, PEER_CONFIG);
+          if (!window.Peer) {
+            setStatus('err', 'Нет PeerJS');
+            peerInfo.textContent = 'Только оффлайн (PeerJS не загрузился)';
+            return;
+          }
+
+          peer = new window.Peer(PEER_PREFIX + currentRoomCode, PEER_CONFIG);
           peer.on('open', () => {
             setStatus('wait', 'Ждём друга: ' + currentRoomCode);
           });
@@ -589,49 +610,4 @@
             peerInfo.textContent = 'Подключение друга...';
 
             const onReady = () => {
-              peerInfo.textContent = 'Друг в игре!';
-              setStatus('ok', 'Вдвоём онлайн');
-              sendStreamToGuest(conn.peer);
-            };
-
-            if (conn.open) onReady();
-            else conn.on('open', onReady);
-
-            conn.on('data', (msg) => {
-              if (!nes || !msg) return;
-              if (msg.type === 'ping') {
-                conn.send({ type: 'pong' });
-                sendStreamToGuest(conn.peer);
-                return;
-              }
-              if (BTN_MAP.hasOwnProperty(msg.btn)) {
-                if (msg.down) nes.buttonDown(2, BTN_MAP[msg.btn]);
-                else nes.buttonUp(2, BTN_MAP[msg.btn]);
-              }
-            });
-
-            conn.on('close', () => {
-              setStatus('wait', 'Друг вышел');
-              peerInfo.textContent = 'Код: ' + currentRoomCode;
-              mediaCall = null;
-            });
-          });
-
-          peer.on('error', (err) => {
-            setStatus('err', 'Ошибка P2P');
-            peerInfo.textContent = err.type;
-          });
-        } catch (err) {
-          menuEl.style.display = 'grid';
-          gameView.style.display = 'none';
-          setStatus('err', 'Ошибка ROM');
-          menuLog.textContent = 'Не удалось запустить ROM: ' + (err && err.message ? err.message : err);
-        }
-      };
-      reader.readAsArrayBuffer(file);
-    });
-
-    document.getElementById('btn-copy').addEventListener('click', () => {
-      navigator.clipboard && navigator.clipboard.writeText(currentRoomCode);
-    });
-    document.getElementById('btn-tg-menu')
+              peerInfo.
