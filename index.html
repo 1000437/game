@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="app-version" content="v2.1 (2026-12-30)" />
+  <meta name="app-version" content="v2.2 (2026-12-30)" />
   <title>Battletoads &amp; Double Dragon (NES) — P2P</title>
   <script src="https://unpkg.com/jsnes@1.2.1/dist/jsnes.min.js" onerror="this.onerror=null;this.src='https://cdn.jsdelivr.net/npm/jsnes@1.2.1/dist/jsnes.min.js';"></script>
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" onerror="this.onerror=null;this.src='https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js';"></script>
@@ -18,6 +18,7 @@
       --cyan: #00d4ff;
       --tg: #26a5e4;
       --red: #ff4d6d;
+      --warn: #ffb703;
     }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     html, body {
@@ -148,6 +149,19 @@
       border-bottom: 1px solid var(--line);
       font-size: 11px;
     }
+    .bar-meta { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .ping-tag {
+      font-family: ui-monospace, monospace;
+      padding: 2px 6px;
+      border-radius: 6px;
+      border: 1px solid var(--line);
+      background: #090c12;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+    .ping-good { color: var(--green); border-color: rgba(57,255,20,.4); }
+    .ping-mid { color: var(--warn); border-color: rgba(255,183,3,.45); }
+    .ping-bad { color: var(--red); border-color: rgba(255,77,109,.5); }
     .bar button { padding: 4px 9px; font-size: 11px; border-radius: 7px; }
     .screen {
       flex: 1 1 auto;
@@ -247,7 +261,7 @@
   <header>
     <div class="brand">
       <span><span class="g">Battletoads</span> &amp; <span class="c">Double Dragon</span></span>
-      <span class="ver" id="ver">v2.1 · 30.12.26</span>
+      <span class="ver" id="ver">v2.2 · 30.12.26</span>
     </div>
     <span class="pill" id="status">Готово</span>
   </header>
@@ -279,8 +293,11 @@
 
   <section id="stage">
     <div class="bar">
-      <span id="role">Игрок</span>
-      <span id="info">Ожидание...</span>
+      <div class="bar-meta">
+        <span id="role">Игрок</span>
+        <span id="info">Ожидание...</span>
+        <span id="ping-tag" class="ping-tag">ping: —</span>
+      </div>
       <div class="row" style="gap:5px;">
         <button id="btn-tg-stage" class="btn-tg" type="button" style="display:none;">Telegram</button>
         <button id="btn-exit" type="button">Выход</button>
@@ -335,6 +352,7 @@
   const video = $('video');
   const infoEl = $('info');
   const roleEl = $('role');
+  const pingEl = $('ping-tag');
   const codeInput = $('code-input');
   const codePanel = $('code-panel');
   const codeVal = $('code-val');
@@ -343,6 +361,7 @@
 
   let nes = null;
   let timer = null;
+  let pingTimer = null;
   let isHost = false;
   let roomCode = '';
   let peer = null;
@@ -351,11 +370,41 @@
   let audioDest = null;
   let samples = [];
 
-  // Отслеживаем активные указатели на кнопках: pointerId -> { btn, el }
   const activePointers = new Map();
 
   const setPill = (cls, txt) => { statusEl.className = 'pill ' + cls; statusEl.textContent = txt; };
   const log = (txt) => { logEl.textContent = txt; };
+
+  function setPingDisplay(ms) {
+    pingEl.classList.remove('ping-good', 'ping-mid', 'ping-bad');
+    if (typeof ms !== 'number' || Number.isNaN(ms)) {
+      pingEl.textContent = 'ping: —';
+      return;
+    }
+    const rtt = Math.round(ms);
+    pingEl.textContent = 'ping: ' + rtt + ' мс';
+    if (rtt <= 80) pingEl.classList.add('ping-good');
+    else if (rtt <= 180) pingEl.classList.add('ping-mid');
+    else pingEl.classList.add('ping-bad');
+  }
+
+  function startPingLoop() {
+    stopPingLoop();
+    const sendProbe = () => {
+      if (!conn || !conn.open) return;
+      conn.send({ t: performance.now() });
+    };
+    sendProbe();
+    pingTimer = setInterval(sendProbe, 2000);
+  }
+
+  function stopPingLoop() {
+    if (pingTimer) {
+      clearInterval(pingTimer);
+      pingTimer = null;
+    }
+    setPingDisplay(null);
+  }
 
   window.addEventListener('error', (e) => {
     setPill('err', 'Ошибка');
@@ -487,7 +536,7 @@
   function sendVideo(peerId) {
     if (!peer || !peerId || typeof canvas.captureStream !== 'function') return;
     try {
-      const stream = canvas.captureStream(30);
+      const stream = canvas.captureStream(18);
       if (audioDest && audioDest.stream.getAudioTracks().length) {
         audioDest.stream.getAudioTracks().forEach((t) => stream.addTrack(t));
       }
@@ -509,14 +558,21 @@
         setPill('ok', 'Вдвоём');
         infoEl.textContent = 'Друг подключён';
         sendVideo(c.peer);
+        startPingLoop();
       };
       if (c.open) ready(); else c.on('open', ready);
       c.on('data', (m) => {
-        if (!nes || !m) return;
+        if (!m) return;
+        if (typeof m.t === 'number') { c.send({ pongT: m.t }); return; }
+        if (typeof m.pongT === 'number') { setPingDisplay(performance.now() - m.pongT); return; }
         if (m.ping) { c.send({ pong: 1 }); sendVideo(c.peer); return; }
         if (m.btn) applyPadState(2, m.btn, !!m.down);
       });
-      c.on('close', () => { setPill('wait', 'Друг вышел'); infoEl.textContent = 'Код: ' + roomCode; });
+      c.on('close', () => {
+        stopPingLoop();
+        setPill('wait', 'Друг вышел');
+        infoEl.textContent = 'Код: ' + roomCode;
+      });
     });
     peer.on('error', (e) => { setPill('err', 'P2P'); infoEl.textContent = e.type || 'Ошибка'; });
   }
@@ -574,9 +630,19 @@
         setPill('ok', 'Вдвоём');
         infoEl.textContent = 'Ждём видео...';
         conn.send({ ping: 1 });
+        startPingLoop();
       });
-      conn.on('data', (m) => { if (m && m.pong) infoEl.textContent = 'Комната ' + code; });
-      conn.on('close', () => { setPill('err', 'Отключено'); infoEl.textContent = 'Хост вышел'; });
+      conn.on('data', (m) => {
+        if (!m) return;
+        if (typeof m.t === 'number') { conn.send({ pongT: m.t }); return; }
+        if (typeof m.pongT === 'number') { setPingDisplay(performance.now() - m.pongT); return; }
+        if (m.pong) infoEl.textContent = 'Комната ' + code;
+      });
+      conn.on('close', () => {
+        stopPingLoop();
+        setPill('err', 'Отключено');
+        infoEl.textContent = 'Хост вышел';
+      });
     });
     peer.on('call', (call) => {
       call.answer();
@@ -597,7 +663,6 @@
     btnSound.style.display = 'none';
   };
 
-  // Надёжный сенсорный ввод с захватом указателя (поддержка мультитача: крестовина + A/B)
   document.querySelectorAll('[data-btn]').forEach((el) => {
     const btnName = el.dataset.btn;
 
@@ -629,7 +694,6 @@
     if (document.hidden) releaseAllPointers();
   });
 
-  // Поддержка клавиатуры (удобно для теста на ПК и внешних геймпадов)
   const KEY_MAP = {
     ArrowUp: 'UP', KeyW: 'UP',
     ArrowDown: 'DOWN', KeyS: 'DOWN',
@@ -660,6 +724,7 @@
   });
 
   $('btn-exit').onclick = () => {
+    stopPingLoop();
     releaseAllPointers();
     if (timer) clearInterval(timer);
     if (peer) peer.destroy();
