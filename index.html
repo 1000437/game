@@ -1,193 +1,144 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ru">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Battletoads — Colab WS</title>
-  <script src="https://unpkg.com/jsnes@1.2.1/dist/jsnes.min.js" onerror="this.onerror=null;this.src='https://cdn.jsdelivr.net/npm/jsnes@1.2.1/dist/jsnes.min.js';"></script>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>NES Lobby — Вход</title>
   <style>
-    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-    body { margin: 0; background: #090c12; color: #eef3fa; font-family: system-ui, sans-serif; display: flex; flex-direction: column; height: 100dvh; overflow: hidden; }
-    header { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; padding: 8px 10px; background: #131924; border-bottom: 1px solid #27344a; font-size: 12px; }
-    input, button { padding: 7px 10px; border-radius: 8px; border: 1px solid #27344a; background: #090c12; color: #eef3fa; font-size: 12px; }
-    button { background: #1c2e4a; font-weight: 700; cursor: pointer; }
-    .tag { padding: 3px 7px; border-radius: 6px; border: 1px solid #27344a; font-family: ui-monospace, monospace; }
-    .ok { color: #39ff14; border-color: #39ff1455; }
-    .screen { flex: 1; display: flex; align-items: center; justify-content: center; background: #000; min-height: 0; }
-    canvas { width: 100%; height: 100%; max-width: 100%; max-height: 100%; object-fit: contain; image-rendering: pixelated; }
-    .pad { padding: 10px; background: #090c12; border-top: 1px solid #27344a; display: flex; justify-content: space-between; align-items: center; touch-action: none; }
-    .dpad { display: grid; grid-template-columns: repeat(3, 52px); grid-template-rows: repeat(3, 52px); gap: 4px; }
-    .k { display: flex; align-items: center; justify-content: center; border-radius: 10px; background: #182132; border: 1px solid #304160; font-weight: 800; user-select: none; touch-action: none; }
-    .k.on { background: #2d4670; border-color: #00d4ff; }
-    .ab { display: flex; gap: 14px; }
-    .ab .k { width: 64px; height: 64px; border-radius: 50%; }
-    .sys { display: flex; flex-direction: column; gap: 8px; }
-    .sys .k { padding: 8px 12px; font-size: 11px; }
+    body { font-family: system-ui, sans-serif; background: #0f172a; color: #e2e8f0; margin: 0; padding: 24px; }
+    .card { max-width: 520px; margin: 0 auto; background: #1e293b; padding: 24px; border-radius: 12px; }
+    label { display: block; margin-top: 12px; font-size: 14px; color: #94a3b8; }
+    input, button { width: 100%; box-sizing: border-box; margin-top: 6px; padding: 10px 12px; border-radius: 8px; border: 1px solid #334155; font-size: 15px; }
+    input { background: #0f172a; color: #f8fafc; }
+    button { background: #2563eb; color: #fff; border: none; font-weight: 600; cursor: pointer; margin-top: 16px; }
+    button:hover { background: #1d4ed8; }
+    .hidden { display: none; }
+    .status { margin-top: 12px; font-size: 14px; color: #38bdf8; }
+    .log { background: #0f172a; padding: 12px; border-radius: 8px; height: 160px; overflow: auto; font-family: monospace; font-size: 13px; margin-top: 12px; }
+    .row { display: flex; gap: 8px; margin-top: 10px; }
+    .row input { margin-top: 0; }
+    .row button { width: auto; margin-top: 0; padding: 10px 16px; }
   </style>
 </head>
 <body>
-  <header>
-    <input id="rom" type="file" accept=".nes" style="max-width:170px;" />
-    <input id="ws-url" type="text" placeholder="wss://...trycloudflare.com" style="flex:1;min-width:180px;" />
-    <input id="room" type="text" value="1234" style="width:70px;" />
-    <button id="btn-go" type="button">Подключить</button>
-    <span id="role" class="tag">слот: —</span>
-    <span id="ping" class="tag">ws: —</span>
-    <span id="status" class="tag">оффлайн</span>
-  </header>
-
-  <div class="screen"><canvas id="canvas" width="256" height="240"></canvas></div>
-
-  <div class="pad">
-    <div class="dpad">
-      <div></div><div class="k" data-btn="UP">▲</div><div></div>
-      <div class="k" data-btn="LEFT">◀</div><div></div><div class="k" data-btn="RIGHT">▶</div>
-      <div></div><div class="k" data-btn="DOWN">▼</div><div></div>
-    </div>
-    <div class="sys">
-      <div class="k" data-btn="START">START</div>
-      <div class="k" data-btn="SELECT">SELECT</div>
-    </div>
-    <div class="ab">
-      <div class="k" data-btn="B">B</div>
-      <div class="k" data-btn="A">A</div>
-    </div>
+  <div class="card" id="login-box">
+    <h2>Вход в NES-комнату</h2>
+    <label>WSS URL из Colab
+      <input id="wss-url" placeholder="wss://xxxx.trycloudflare.com" />
+    </label>
+    <label>Комната
+      <input id="room" value="dendy-1" />
+    </label>
+    <label>Никнейм
+      <input id="nick" placeholder="Игрок" />
+    </label>
+    <label>Пароль входа
+      <input id="pin" type="password" placeholder="7777" />
+    </label>
+    <button id="connect-btn">Войти</button>
+    <div class="status" id="login-status"></div>
   </div>
 
-<script>
-(() => {
-  const BTN_BITS = { A:1, B:2, SELECT:4, START:8, UP:16, DOWN:32, LEFT:64, RIGHT:128 };
-  const BTN_ORDER = Object.keys(BTN_BITS);
-  const canvas = document.getElementById('canvas');
-  const ctx = canvas.getContext('2d');
-  const img = ctx.createImageData(256, 240);
-  const ab = new ArrayBuffer(img.data.length);
-  const u8 = new Uint8ClampedArray(ab);
-  const u32 = new Uint32Array(ab);
+  <div class="card hidden" id="lobby-box">
+    <h2 id="room-title">Комната</h2>
+    <div class="status" id="players-status">Ожидание игроков...</div>
 
-  const qs = new URLSearchParams(location.search);
-  const wsInput = document.getElementById('ws-url');
-  if (qs.get('ws')) wsInput.value = qs.get('ws');
-  if (qs.get('room')) document.getElementById('room').value = qs.get('room');
+    <label>Загрузить локальный ROM (.nes)
+      <input id="rom-file" type="file" accept=".nes" />
+    </label>
 
-  let nes = null, ws = null, myPort = 0, ready = false, lastPing = 0;
-  let prevP1 = 0, prevP2 = 0;
-  const active = new Set();
+    <div class="log" id="log"></div>
 
-  // Аудио
-  let audioCtx = null; const samples = [];
-  function ensureAudio() {
-    if (audioCtx) { if (audioCtx.state === 'suspended') audioCtx.resume().catch(()=>{}); return; }
-    const AC = window.AudioContext || window.webkitAudioContext;
-    if (!AC) return;
-    audioCtx = new AC();
-    const node = audioCtx.createScriptProcessor(1024, 0, 2);
-    node.onaudioprocess = (e) => {
-      const l = e.outputBuffer.getChannelData(0), r = e.outputBuffer.getChannelData(1);
-      for (let i = 0; i < l.length; i++) { l[i] = samples.length ? samples.shift() : 0; r[i] = samples.length ? samples.shift() : 0; }
-    };
-    node.connect(audioCtx.destination);
-  }
+    <div class="row">
+      <input id="chat-input" placeholder="Сообщение другу..." />
+      <button id="send-btn">Отправить</button>
+    </div>
+    <button id="test-input-btn">Тест сигнала кнопки (A)</button>
+  </div>
 
-  function applyMask(port, mask, prev) {
-    if (!nes) return;
-    const c = window.jsnes.Controller;
-    const map = { A:c.BUTTON_A, B:c.BUTTON_B, SELECT:c.BUTTON_SELECT, START:c.BUTTON_START, UP:c.BUTTON_UP, DOWN:c.BUTTON_DOWN, LEFT:c.BUTTON_LEFT, RIGHT:c.BUTTON_RIGHT };
-    for (const b of BTN_ORDER) {
-      const bit = BTN_BITS[b];
-      if ((mask & bit) === (prev & bit)) continue;
-      if (mask & bit) nes.buttonDown(port, map[b]); else nes.buttonUp(port, map[b]);
-    }
-  }
+  <script>
+    let ws = null;
+    let mySlot = null;
 
-  function currentMask() {
-    let m = 0;
-    for (const b of active) m |= BTN_BITS[b] || 0;
-    return m;
-  }
-
-  function sendMask() {
-    if (ws && ws.readyState === 1 && myPort) {
-      ws.send(JSON.stringify({ type: 'input', mask: currentMask() }));
-    }
-  }
-
-  async function loadRomIfSelected() {
-    const f = document.getElementById('rom').files[0];
-    if (!f) { alert('Сначала выберите одинаковый .nes файл у обоих!'); return false; }
-    const bytes = new Uint8Array(await f.arrayBuffer());
-    let bin = '';
-    for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
-    nes = new window.jsnes.NES({
-      onFrame: (fb) => { for (let i = 0; i < fb.length; i++) u32[i] = 0xff000000 | fb[i]; img.data.set(u8); ctx.putImageData(img, 0, 0); },
-      onAudioSample: (l, r) => { if (samples.length < 4096) samples.push(l, r); }
-    });
-    nes.loadROM(bin);
-    prevP1 = prevP2 = 0;
-    return true;
-  }
-
-  document.getElementById('btn-go').onclick = async () => {
-    ensureAudio();
-    if (!(await loadRomIfSelected())) return;
-    const url = wsInput.value.trim();
-    const room = document.getElementById('room').value.trim() || '1234';
-    if (!url) { alert('Вставьте wss:// ссылку из Colab'); return; }
-
-    if (ws) ws.close();
-    ws = new WebSocket(url);
-    document.getElementById('status').textContent = 'связь...';
-
-    ws.onopen = () => {
-      ws.send(JSON.stringify({ type: 'join', room }));
-      setInterval(() => {
-        if (ws.readyState === 1) { lastPing = performance.now(); ws.send(JSON.stringify({ type: 'ping', t: lastPing })); }
-      }, 1500);
+    const logEl = document.getElementById("log");
+    const addLog = (text) => {
+      logEl.textContent += text + "\n";
+      logEl.scrollTop = logEl.scrollHeight;
     };
 
-    ws.onmessage = (ev) => {
-      const m = JSON.parse(ev.data);
-      if (m.type === 'pong') {
-        const el = document.getElementById('ping');
-        el.textContent = 'ws: ' + Math.round(performance.now() - m.t) + ' мс';
-      } else if (m.type === 'role') {
-        myPort = m.port;
-        document.getElementById('role').textContent = 'слот: P' + myPort;
-        document.getElementById('status').textContent = 'ждём 2-го';
-      } else if (m.type === 'ready') {
-        ready = true;
-        const st = document.getElementById('status');
-        st.textContent = 'вдвоём';
-        st.className = 'tag ok';
-      } else if (m.type === 'frame' && nes && ready) {
-        applyMask(1, m.p1, prevP1);
-        applyMask(2, m.p2, prevP2);
-        prevP1 = m.p1; prevP2 = m.p2;
-        nes.frame();
-      } else if (m.type === 'err') {
-        alert(m.msg);
+    document.getElementById("connect-btn").addEventListener("click", () => {
+      const url = document.getElementById("wss-url").value.trim();
+      const room = document.getElementById("room").value.trim();
+      const nick = document.getElementById("nick").value.trim() || "Player";
+      const pin = document.getElementById("pin").value;
+      const statusEl = document.getElementById("login-status");
+
+      if (!url.startsWith("wss://")) {
+        statusEl.textContent = "Укажите корректный wss:// адрес.";
+        return;
       }
-    };
 
-    ws.onclose = () => {
-      ready = false;
-      document.getElementById('status').textContent = 'отключено';
-    };
-  };
+      statusEl.textContent = "Подключение...";
+      ws = new WebSocket(url);
 
-  document.querySelectorAll('[data-btn]').forEach((el) => {
-    const b = el.dataset.btn;
-    const down = (e) => { e.preventDefault(); ensureAudio(); active.add(b); el.classList.add('on'); sendMask(); };
-    const up = (e) => { e.preventDefault(); active.delete(b); el.classList.remove('on'); sendMask(); };
-    el.addEventListener('pointerdown', down);
-    el.addEventListener('pointerup', up);
-    el.addEventListener('pointercancel', up);
-    el.addEventListener('lostpointercapture', up);
-  });
+      ws.onopen = () => {
+        ws.send(JSON.stringify({ type: "auth", room, nick, pin }));
+      };
 
-  // Лёгкий пульс раз в 50мс, чтобы состояние кнопок не «залипало»
-  setInterval(sendMask, 50);
-})();
-</script>
+      ws.onmessage = (event) => {
+        const msg = JSON.parse(event.data);
+        if (msg.type === "auth_error") {
+          statusEl.textContent = msg.reason;
+          ws.close();
+        } else if (msg.type === "auth_ok") {
+          mySlot = msg.slot;
+          document.getElementById("login-box").classList.add("hidden");
+          document.getElementById("lobby-box").classList.remove("hidden");
+          document.getElementById("room-title").textContent = `Комната: ${msg.room} (Вы: ${mySlot})`;
+          renderPlayers(msg.players);
+          addLog(`Вы вошли как ${mySlot}`);
+        } else if (msg.type === "room_update") {
+          renderPlayers(msg.players);
+          addLog("Состав комнаты обновлён.");
+        } else if (msg.type === "chat") {
+          addLog(`[${msg.from_slot} ${msg.from_nick}]: ${msg.text}`);
+        } else if (msg.type === "rom_ready") {
+          addLog(`[${msg.from_slot}] загрузил ROM: ${msg.name} (${msg.size} байт)`);
+        } else if (msg.type === "input") {
+          addLog(`[${msg.from_slot}] кнопка ${msg.button} -> ${msg.state}`);
+        }
+      };
+
+      ws.onerror = () => {
+        statusEl.textContent = "Ошибка соединения. Проверьте Colab и туннель.";
+      };
+    });
+
+    function renderPlayers(players) {
+      const text = players.map(p => `${p.slot}: ${p.nick}`).join(" | ");
+      document.getElementById("players-status").textContent = `Игроки: ${text || "нет"}`;
+    }
+
+    document.getElementById("send-btn").addEventListener("click", () => {
+      const input = document.getElementById("chat-input");
+      if (!ws || ws.readyState !== 1 || !input.value.trim()) return;
+      ws.send(JSON.stringify({ type: "chat", text: input.value.trim() }));
+      addLog(`[Вы]: ${input.value.trim()}`);
+      input.value = "";
+    });
+
+    document.getElementById("rom-file").addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (!file || !ws || ws.readyState !== 1) return;
+      ws.send(JSON.stringify({ type: "rom_ready", name: file.name, size: file.size }));
+      addLog(`Выбрал ROM: ${file.name}`);
+    });
+
+    document.getElementById("test-input-btn").addEventListener("click", () => {
+      if (!ws || ws.readyState !== 1) return;
+      ws.send(JSON.stringify({ type: "input", button: "A", state: "press" }));
+      addLog("[Вы] нажали A");
+    });
+  </script>
 </body>
 </html>
