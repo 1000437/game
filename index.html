@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
   <title>NES Lobby + Emulator</title>
   <script src="https://unpkg.com/jsnes@1.2.1/dist/jsnes.min.js"></script>
   <style>
@@ -11,13 +11,13 @@
       background: #0f172a;
       color: #e2e8f0;
       margin: 0;
-      padding: 20px;
+      padding: 16px;
     }
     .card {
       max-width: 720px;
       margin: 0 auto 16px;
       background: #1e293b;
-      padding: 20px;
+      padding: 18px;
       border-radius: 12px;
       border: 1px solid #334155;
     }
@@ -53,7 +53,7 @@
     button.secondary:hover { background: #475569; }
     .hidden { display: none; }
     .status {
-      margin-top: 10px;
+      margin-top: 8px;
       font-size: 14px;
       color: #38bdf8;
     }
@@ -64,8 +64,8 @@
       justify-content: center;
       background: #020617;
       border-radius: 10px;
-      padding: 12px;
-      margin-top: 14px;
+      padding: 10px;
+      margin-top: 12px;
       border: 1px solid #334155;
     }
     canvas#nes-screen {
@@ -87,19 +87,126 @@
       gap: 8px;
       margin-top: 10px;
       align-items: center;
+      flex-wrap: wrap;
     }
-    .row input { margin-top: 0; }
+    .row input { flex: 1 1 180px; margin-top: 0; }
     .row button { width: auto; margin-top: 0; padding: 10px 16px; white-space: nowrap; }
     .log {
       background: #0f172a;
       padding: 10px 12px;
       border-radius: 8px;
-      height: 140px;
+      height: 120px;
       overflow: auto;
       font-family: ui-monospace, monospace;
       font-size: 12px;
       margin-top: 12px;
       white-space: pre-wrap;
+    }
+
+    /* Виртуальный геймпад */
+    .gamepad {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 12px;
+      margin-top: 14px;
+      padding: 14px;
+      background: #0f172a;
+      border-radius: 14px;
+      border: 1px solid #334155;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .dpad {
+      display: grid;
+      grid-template-columns: repeat(3, 52px);
+      grid-template-rows: repeat(3, 52px);
+      gap: 4px;
+      justify-content: center;
+    }
+    .pad-btn {
+      margin: 0;
+      padding: 0;
+      border-radius: 10px;
+      background: #334155;
+      color: #f8fafc;
+      font-weight: 700;
+      font-size: 15px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .pad-btn.active {
+      background: #38bdf8;
+      color: #0f172a;
+      transform: scale(0.96);
+    }
+    .pad-center {
+      background: #1e293b;
+      border-radius: 8px;
+    }
+    .center-btns {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      align-items: center;
+    }
+    .pill-btn {
+      width: 78px;
+      height: 34px;
+      font-size: 11px;
+      letter-spacing: 0.04em;
+      background: #475569;
+      border-radius: 999px;
+    }
+    .action-btns {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+      align-items: center;
+    }
+    .round-btn {
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      font-size: 18px;
+      background: #dc2626;
+    }
+    .round-btn.btn-a {
+      background: #e11d48;
+      transform: translateY(-10px);
+    }
+    .round-btn.active {
+      background: #fb7185;
+      color: #0f172a;
+      transform: translateY(-10px) scale(0.95);
+    }
+    .round-btn.btn-b.active {
+      transform: scale(0.95);
+    }
+    @media (max-width: 560px) {
+      .gamepad {
+        grid-template-columns: 1fr 1fr;
+        grid-template-rows: auto auto;
+      }
+      .center-btns {
+        grid-column: 1 / -1;
+        flex-direction: row;
+        justify-content: center;
+      }
+      .dpad {
+        grid-template-columns: repeat(3, 46px);
+        grid-template-rows: repeat(3, 46px);
+      }
+      .round-btn {
+        width: 58px;
+        height: 58px;
+      }
     }
   </style>
 </head>
@@ -108,8 +215,8 @@
   <!-- Форма входа -->
   <div class="card" id="login-box">
     <h2 style="margin-top:0;">Вход в NES-комнату</h2>
-    <label>WSS URL из Colab
-      <input id="wss-url" placeholder="wss://xxxx.trycloudflare.com" />
+    <label>WSS URL
+      <input id="wss-url" placeholder="wss://xxxx.ngrok-free.dev" />
     </label>
     <label>Комната
       <input id="room" value="dendy-1" />
@@ -128,7 +235,7 @@
   <div class="card hidden" id="lobby-box">
     <div class="row" style="justify-content:space-between; margin-top:0;">
       <h2 id="room-title" style="margin:0;">Комната</h2>
-      <button id="disconnect-btn" class="secondary" style="width:auto; margin:0; padding:8px 12px;">Выйти</button>
+      <button id="disconnect-btn" class="secondary" style="padding:8px 12px;">Выйти</button>
     </div>
 
     <div class="status" id="conn-status">Статус: подключение...</div>
@@ -141,15 +248,40 @@
     <div class="row">
       <button id="pause-btn" class="secondary">Пауза / Продолжить</button>
       <button id="reset-btn" class="secondary">Сброс (Reset)</button>
+      <button id="toggle-pad-btn" class="secondary">Скрыть геймпад</button>
     </div>
 
     <div class="screen-wrap">
       <canvas id="nes-screen" width="256" height="240"></canvas>
     </div>
 
+    <!-- Виртуальные кнопки -->
+    <div class="gamepad" id="gamepad" aria-label="Виртуальный геймпад NES">
+      <div class="dpad">
+        <div></div>
+        <button type="button" class="pad-btn" data-btn="UP">▲</button>
+        <div></div>
+        <button type="button" class="pad-btn" data-btn="LEFT">◀</button>
+        <div class="pad-center"></div>
+        <button type="button" class="pad-btn" data-btn="RIGHT">▶</button>
+        <div></div>
+        <button type="button" class="pad-btn" data-btn="DOWN">▼</button>
+        <div></div>
+      </div>
+
+      <div class="center-btns">
+        <button type="button" class="pad-btn pill-btn" data-btn="SELECT">SELECT</button>
+        <button type="button" class="pad-btn pill-btn" data-btn="START">START</button>
+      </div>
+
+      <div class="action-btns">
+        <button type="button" class="pad-btn round-btn btn-b" data-btn="B">B</button>
+        <button type="button" class="pad-btn round-btn btn-a" data-btn="A">A</button>
+      </div>
+    </div>
+
     <div class="controls-hint">
-      <b>Управление для вашего слота (P1 или P2):</b>
-      Стрелки — крестовина | <b>Z</b> — A | <b>X</b> — B | <b>Shift</b> — Select | <b>Enter</b> — Start
+      <b>Клавиатура:</b> Стрелки — крестовина | <b>Z</b> — A | <b>X</b> — B | <b>Shift</b> — Select | <b>Enter</b> — Start
     </div>
 
     <div class="log" id="log"></div>
@@ -205,14 +337,11 @@
       nes = new jsnes.NES({
         onFrame(frameBuffer) {
           for (let i = 0; i < frameBuffer.length; i++) {
-            // jsnes отдаёт 0x00BBGGRR, в ImageData нужен 0xFFBBGGRR
             frameBuf32[i] = 0xff000000 | frameBuffer[i];
           }
           ctx.putImageData(imageData, 0, 0);
         },
-        onAudioSample() {
-          // Аудио можно добавить позже через Web Audio API RingBuffer
-        }
+        onAudioSample() {}
       });
     }
 
@@ -259,24 +388,7 @@
       reader.readAsBinaryString(file);
     }
 
-    // ---------- Маппинг кнопок ----------
-    function getKeyButton(code) {
-      if (typeof jsnes === "undefined") return null;
-      const C = jsnes.Controller;
-      switch (code) {
-        case "ArrowUp":    return { name: "UP",     id: C.BUTTON_UP };
-        case "ArrowDown":  return { name: "DOWN",   id: C.BUTTON_DOWN };
-        case "ArrowLeft":  return { name: "LEFT",   id: C.BUTTON_LEFT };
-        case "ArrowRight": return { name: "RIGHT",  id: C.BUTTON_RIGHT };
-        case "KeyZ":       return { name: "A",      id: C.BUTTON_A };
-        case "KeyX":       return { name: "B",      id: C.BUTTON_B };
-        case "ShiftLeft":
-        case "ShiftRight": return { name: "SELECT", id: C.BUTTON_SELECT };
-        case "Enter":      return { name: "START",  id: C.BUTTON_START };
-        default:           return null;
-      }
-    }
-
+    // ---------- Маппинг и отправка кнопок ----------
     function buttonNameToId(name) {
       const C = jsnes.Controller;
       return {
@@ -291,41 +403,104 @@
       }[name];
     }
 
+    function getKeyButtonName(code) {
+      switch (code) {
+        case "ArrowUp":    return "UP";
+        case "ArrowDown":  return "DOWN";
+        case "ArrowLeft":  return "LEFT";
+        case "ArrowRight": return "RIGHT";
+        case "KeyZ":       return "A";
+        case "KeyX":       return "B";
+        case "ShiftLeft":
+        case "ShiftRight": return "SELECT";
+        case "Enter":      return "START";
+        default:           return null;
+      }
+    }
+
     function slotToPlayerIndex(slot) {
       return slot === "P2" ? 2 : 1;
     }
 
-    const pressedKeys = new Set();
+    const activeButtons = new Set();
 
+    function triggerButton(btnName, isDown) {
+      if (!mySlot || !nes || typeof jsnes === "undefined") return;
+      const btnId = buttonNameToId(btnName);
+      if (btnId === undefined) return;
+
+      if (isDown && activeButtons.has(btnName)) return;
+      if (!isDown && !activeButtons.has(btnName)) return;
+
+      if (isDown) activeButtons.add(btnName);
+      else activeButtons.delete(btnName);
+
+      const player = slotToPlayerIndex(mySlot);
+      if (isDown) nes.buttonDown(player, btnId);
+      else nes.buttonUp(player, btnId);
+
+      if (ws && ws.readyState === WebSocket.OPEN) {
+        ws.send(JSON.stringify({
+          type: "input",
+          button: btnName,
+          state: isDown ? "down" : "up"
+        }));
+      }
+    }
+
+    function releaseAllLocalButtons() {
+      for (const btnName of Array.from(activeButtons)) {
+        triggerButton(btnName, false);
+      }
+      document.querySelectorAll(".pad-btn.active").forEach(el => el.classList.remove("active"));
+    }
+
+    // Клавиатура
+    const pressedKeys = new Set();
     function handleKey(e, isDown) {
-      // Не перехватываем ввод в текстовых полях
       const tag = e.target && e.target.tagName;
       if (tag === "INPUT" || tag === "TEXTAREA") return;
-      if (!mySlot || !nes) return;
 
-      const btn = getKeyButton(e.code);
-      if (!btn) return;
+      const btnName = getKeyButtonName(e.code);
+      if (!btnName) return;
       e.preventDefault();
 
       if (isDown && pressedKeys.has(e.code)) return;
       if (isDown) pressedKeys.add(e.code);
       else pressedKeys.delete(e.code);
 
-      const player = slotToPlayerIndex(mySlot);
-      if (isDown) nes.buttonDown(player, btn.id);
-      else nes.buttonUp(player, btn.id);
+      const padEl = document.querySelector(`.pad-btn[data-btn="${btnName}"]`);
+      if (padEl) padEl.classList.toggle("active", isDown);
 
-      if (ws && ws.readyState === WebSocket.OPEN) {
-        ws.send(JSON.stringify({
-          type: "input",
-          button: btn.name,
-          state: isDown ? "down" : "up"
-        }));
-      }
+      triggerButton(btnName, isDown);
     }
 
     window.addEventListener("keydown", (e) => handleKey(e, true));
     window.addEventListener("keyup", (e) => handleKey(e, false));
+    window.addEventListener("blur", releaseAllLocalButtons);
+
+    // Виртуальный геймпад (Pointer Events)
+    document.querySelectorAll(".pad-btn[data-btn]").forEach((btnEl) => {
+      const btnName = btnEl.dataset.btn;
+
+      const press = (e) => {
+        e.preventDefault();
+        try { btnEl.setPointerCapture(e.pointerId); } catch (_) {}
+        btnEl.classList.add("active");
+        triggerButton(btnName, true);
+      };
+
+      const release = (e) => {
+        e.preventDefault();
+        btnEl.classList.remove("active");
+        triggerButton(btnName, false);
+      };
+
+      btnEl.addEventListener("pointerdown", press);
+      btnEl.addEventListener("pointerup", release);
+      btnEl.addEventListener("pointercancel", release);
+      btnEl.addEventListener("lostpointercapture", release);
+    });
 
     // ---------- WebSocket + автопереподключение ----------
     function scheduleReconnect() {
@@ -411,11 +586,12 @@
 
       ws.onerror = () => {
         if (!isReconnect) {
-          loginStatus.textContent = "Ошибка соединения. Проверьте Colab и туннель.";
+          loginStatus.textContent = "Ошибка соединения. Проверьте сервер и туннель.";
         }
       };
 
       ws.onclose = () => {
+        releaseAllLocalButtons();
         if (!manualClose) {
           scheduleReconnect();
         } else {
@@ -452,6 +628,7 @@
     document.getElementById("disconnect-btn").addEventListener("click", () => {
       manualClose = true;
       clearTimeout(reconnectTimer);
+      releaseAllLocalButtons();
       stopLoop();
       if (ws) ws.close();
       document.getElementById("lobby-box").classList.add("hidden");
@@ -479,6 +656,12 @@
       if (!nes) return;
       nes.reset();
       addLog("Эмулятор перезагружен (Reset).");
+    });
+
+    document.getElementById("toggle-pad-btn").addEventListener("click", (e) => {
+      const pad = document.getElementById("gamepad");
+      const hidden = pad.classList.toggle("hidden");
+      e.target.textContent = hidden ? "Показать геймпад" : "Скрыть геймпад";
     });
 
     document.getElementById("send-btn").addEventListener("click", () => {
