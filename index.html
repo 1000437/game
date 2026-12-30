@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="app-version" content="v3.3 (2026-12-30)" />
-  <title>Battletoads &amp; Double Dragon (NES) — P2P Lockstep</title>
+  <meta name="app-version" content="v4.0-lockstep" />
+  <title>Battletoads &amp; Double Dragon (NES) — Lockstep P2P</title>
   <script src="https://unpkg.com/jsnes@1.2.1/dist/jsnes.min.js" onerror="this.onerror=null;this.src='https://cdn.jsdelivr.net/npm/jsnes@1.2.1/dist/jsnes.min.js';"></script>
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" onerror="this.onerror=null;this.src='https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js';"></script>
   <style>
@@ -22,91 +22,48 @@
     }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     html, body {
-      margin: 0;
-      padding: 0;
-      height: 100dvh;
-      background: var(--bg);
-      color: var(--text);
+      margin: 0; padding: 0; height: 100dvh;
+      background: var(--bg); color: var(--text);
       font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
       overflow: hidden;
     }
     .app { height: 100dvh; display: flex; flex-direction: column; }
     header {
-      flex: 0 0 auto;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      padding: 8px 12px;
-      background: var(--panel);
-      border-bottom: 1px solid var(--line);
+      flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between;
+      gap: 8px; padding: 8px 12px; background: var(--panel); border-bottom: 1px solid var(--line);
       font-size: 13px;
     }
     .brand { display: flex; align-items: center; gap: 7px; font-weight: 800; white-space: nowrap; }
-    .g { color: var(--green); }
-    .c { color: var(--cyan); }
+    .g { color: var(--green); } .c { color: var(--cyan); }
     .ver {
-      font-family: ui-monospace, monospace;
-      font-size: 10px;
-      color: var(--muted);
-      background: var(--bg);
-      border: 1px solid var(--line);
-      padding: 2px 6px;
-      border-radius: 6px;
+      font-family: ui-monospace, monospace; font-size: 10px; color: var(--muted);
+      background: var(--bg); border: 1px solid var(--line); padding: 2px 6px; border-radius: 6px;
     }
     .pill {
-      font-size: 11px;
-      padding: 3px 9px;
-      border-radius: 999px;
-      border: 1px solid var(--line);
-      background: var(--bg);
-      color: var(--muted);
-      white-space: nowrap;
+      font-size: 11px; padding: 3px 9px; border-radius: 999px;
+      border: 1px solid var(--line); background: var(--bg); color: var(--muted); white-space: nowrap;
     }
     .pill.ok { color: var(--green); border-color: rgba(57,255,20,.45); }
     .pill.wait { color: var(--cyan); border-color: rgba(0,212,255,.45); }
     .pill.err { color: var(--red); border-color: rgba(255,77,109,.55); }
 
     #lobby {
-      flex: 1 1 auto;
-      overflow-y: auto;
-      padding: 14px 12px 28px;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-      max-width: 560px;
-      width: 100%;
-      margin: 0 auto;
+      flex: 1 1 auto; overflow-y: auto; padding: 14px 12px 28px;
+      display: flex; flex-direction: column; gap: 12px; max-width: 560px; width: 100%; margin: 0 auto;
     }
     .box {
-      background: var(--panel);
-      border: 1px solid var(--line);
-      border-radius: 14px;
-      padding: 14px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
+      background: var(--panel); border: 1px solid var(--line); border-radius: 14px;
+      padding: 14px; display: flex; flex-direction: column; gap: 10px;
     }
     h2 { margin: 0; font-size: 15px; }
     .note { font-size: 12px; color: var(--muted); line-height: 1.4; }
-    input[type="file"], input[type="text"] {
-      width: 100%;
-      padding: 10px 12px;
-      border-radius: 10px;
-      border: 1px solid var(--line);
-      background: var(--bg);
-      color: var(--text);
-      font-size: 14px;
+    input[type="file"], input[type="text"], select {
+      width: 100%; padding: 10px 12px; border-radius: 10px;
+      border: 1px solid var(--line); background: var(--bg); color: var(--text); font-size: 14px;
     }
     button {
-      padding: 11px 14px;
-      border-radius: 10px;
-      border: 1px solid var(--line);
-      background: #1c2638;
-      color: var(--text);
-      font-weight: 700;
-      font-size: 14px;
-      cursor: pointer;
+      padding: 11px 14px; border-radius: 10px; border: 1px solid var(--line);
+      background: #1c2638; color: var(--text); font-weight: 700; font-size: 14px; cursor: pointer;
     }
     .btn-host { border-color: var(--green); color: var(--green); background: rgba(57,255,20,.12); }
     .btn-join { border-color: var(--cyan); color: var(--cyan); background: rgba(0,212,255,.12); }
@@ -114,95 +71,44 @@
     .btn-sync { border-color: var(--warn); color: var(--warn); background: rgba(255,183,3,.14); }
     .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
     .code-panel {
-      display: none;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-      padding: 10px 12px;
-      border-radius: 10px;
-      border: 1px dashed var(--green);
-      background: var(--bg);
-      font-family: ui-monospace, monospace;
-      font-size: 18px;
-      color: var(--green);
-      letter-spacing: 2px;
+      display: none; justify-content: space-between; align-items: center; gap: 8px;
+      padding: 10px 12px; border-radius: 10px; border: 1px dashed var(--green);
+      background: var(--bg); font-family: ui-monospace, monospace; font-size: 18px; color: var(--green); letter-spacing: 2px;
     }
     #log { font-size: 12px; color: var(--muted); padding: 0 4px; word-break: break-word; }
 
     #stage {
-      display: none;
-      flex: 1 1 auto;
-      flex-direction: column;
-      background: #000;
-      min-height: 0;
-      touch-action: none;
-      user-select: none;
-      -webkit-user-select: none;
+      display: none; flex: 1 1 auto; flex-direction: column;
+      background: #000; min-height: 0; touch-action: none; user-select: none; -webkit-user-select: none;
     }
     .bar {
-      flex: 0 0 auto;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 6px;
-      padding: 6px 10px;
-      background: #101520;
-      border-bottom: 1px solid var(--line);
-      font-size: 11px;
+      flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between;
+      gap: 6px; padding: 6px 10px; background: #101520; border-bottom: 1px solid var(--line); font-size: 11px;
     }
     .bar-meta { display: flex; align-items: center; gap: 6px; min-width: 0; flex-wrap: wrap; }
-    .ping-tag {
-      font-family: ui-monospace, monospace;
-      padding: 2px 6px;
-      border-radius: 6px;
-      border: 1px solid var(--line);
-      background: #090c12;
-      color: var(--muted);
-      white-space: nowrap;
+    .tag {
+      font-family: ui-monospace, monospace; padding: 2px 6px; border-radius: 6px;
+      border: 1px solid var(--line); background: #090c12; color: var(--muted); white-space: nowrap;
     }
-    .ping-good { color: var(--green); border-color: rgba(57,255,20,.4); }
-    .ping-mid { color: var(--warn); border-color: rgba(255,183,3,.45); }
-    .ping-bad { color: var(--red); border-color: rgba(255,77,109,.5); }
+    .tag.ok { color: var(--green); border-color: rgba(57,255,20,.4); }
+    .tag.warn { color: var(--warn); border-color: rgba(255,183,3,.45); }
+    .tag.bad { color: var(--red); border-color: rgba(255,77,109,.5); }
     .bar button { padding: 4px 8px; font-size: 11px; border-radius: 7px; }
     .screen {
-      flex: 1 1 auto;
-      min-height: 0;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      position: relative;
-      background: #000;
+      flex: 1 1 auto; min-height: 0; display: flex; align-items: center; justify-content: center; background: #000;
     }
     canvas {
-      width: 100%;
-      height: 100%;
-      max-width: 100%;
-      max-height: 100%;
-      aspect-ratio: 256 / 240;
-      object-fit: contain;
-      image-rendering: pixelated;
-      background: #000;
+      width: 100%; height: 100%; max-width: 100%; max-height: 100%;
+      aspect-ratio: 256 / 240; object-fit: contain; image-rendering: pixelated; background: #000;
     }
 
     .pad {
-      flex: 0 0 auto;
-      background: #090c12;
-      border-top: 1px solid var(--line);
+      flex: 0 0 auto; background: #090c12; border-top: 1px solid var(--line);
       padding: 8px 12px calc(12px + env(safe-area-inset-bottom, 0px));
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      touch-action: none;
+      display: flex; flex-direction: column; gap: 8px; touch-action: none;
     }
     .sys-row { display: flex; justify-content: center; gap: 12px; }
-    .pad-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      max-width: 540px;
-      width: 100%;
-      margin: 0 auto;
-    }
+    .pad-row { display: flex; justify-content: space-between; align-items: center; max-width: 540px; width: 100%; margin: 0 auto; }
     .dpad {
       display: grid;
       grid-template-columns: repeat(3, clamp(44px, 12vw, 56px));
@@ -210,17 +116,9 @@
       gap: 4px;
     }
     .k {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      border-radius: 10px;
-      background: #182132;
-      border: 1px solid #304160;
-      color: #e4eefc;
-      font-weight: 800;
-      font-size: 16px;
-      touch-action: none;
-      cursor: pointer;
+      display: flex; align-items: center; justify-content: center; border-radius: 10px;
+      background: #182132; border: 1px solid #304160; color: #e4eefc; font-weight: 800; font-size: 16px;
+      touch-action: none; cursor: pointer;
     }
     .k.on { background: #2d4670; border-color: var(--cyan); transform: scale(0.95); }
     .sys { padding: 7px 18px; font-size: 11px; border-radius: 999px; letter-spacing: .5px; }
@@ -231,13 +129,7 @@
     .k-a.on { transform: translateY(-10px) scale(0.95); }
 
     @media (orientation: landscape) {
-      .pad {
-        position: fixed;
-        left: 0; right: 0; bottom: 0;
-        background: transparent;
-        border-top: none;
-        pointer-events: none;
-      }
+      .pad { position: fixed; left: 0; right: 0; bottom: 0; background: transparent; border-top: none; pointer-events: none; }
       .sys-row, .dpad, .ab { pointer-events: auto; opacity: .78; }
       .pad-row { max-width: 100%; }
     }
@@ -248,7 +140,7 @@
   <header>
     <div class="brand">
       <span><span class="g">Battletoads</span> &amp; <span class="c">Double Dragon</span></span>
-      <span class="ver" id="ver">v3.3 · 30.12.26</span>
+      <span class="ver">v4.0 · lockstep</span>
     </div>
     <span class="pill" id="status">Готово</span>
   </header>
@@ -256,24 +148,33 @@
   <main id="lobby">
     <section class="box">
       <h2>Игрок 1 (Хост — порт 1)</h2>
-      <div class="note">Выберите одинаковый файл <b>.nes</b> у обоих игроков. Нажатия синхронизируются по номеру кадра.</div>
+      <div class="note">Оба игрока должны выбрать <b>идентичный</b> файл <code>.nes</code>. Кадры эмуляции синхронизируются по номеру кадра.</div>
       <input id="rom-host" type="file" accept=".nes" />
-      <button id="btn-start-host" class="btn-host" type="button">Запустить игру и создать код</button>
+      <div class="row">
+        <label class="note" for="delay-select" style="flex:1 1 auto;">Задержка ввода (кадры):</label>
+        <select id="delay-select" style="width:140px;">
+          <option value="2">2 (~33 мс)</option>
+          <option value="3" selected>3 (~50 мс)</option>
+          <option value="5">5 (~83 мс)</option>
+          <option value="7">7 (~116 мс)</option>
+        </select>
+      </div>
+      <button id="btn-start-host" class="btn-host" type="button">Создать комнату и запустить</button>
       <div id="code-panel" class="code-panel">
         <span id="code-val">----</span>
         <div class="row">
           <button id="btn-copy" type="button" style="padding:6px 10px;font-size:12px;">Копировать</button>
-          <button id="btn-tg-lobby" class="btn-tg" type="button" style="padding:6px 10px;font-size:12px;">В Telegram</button>
+          <button id="btn-tg-lobby" class="btn-tg" type="button" style="padding:6px 10px;font-size:12px;">Telegram</button>
         </div>
       </div>
     </section>
 
     <section class="box">
       <h2>Игрок 2 (Друг — порт 2)</h2>
-      <div class="note">Выберите тот же файл <b>.nes</b>, введите код комнаты (или откройте ссылку из Telegram) и подключитесь.</div>
+      <div class="note">Выберите тот же файл <code>.nes</code> и введите код комнаты.</div>
       <input id="rom-join" type="file" accept=".nes" />
       <input id="code-input" type="text" inputmode="numeric" maxlength="6" placeholder="Код комнаты (например 4821)" />
-      <button id="btn-join" class="btn-join" type="button">Запустить и подключиться</button>
+      <button id="btn-join" class="btn-join" type="button">Подключиться и запустить</button>
     </section>
 
     <div id="log"></div>
@@ -283,13 +184,14 @@
     <div class="bar">
       <div class="bar-meta">
         <span id="role">Игрок</span>
-        <span id="info">Локально</span>
-        <span id="frame-tag" class="ping-tag">#0</span>
-        <span id="ping-tag" class="ping-tag">ping: —</span>
+        <span id="info">Оффлайн</span>
+        <span id="frame-tag" class="tag">#0</span>
+        <span id="wait-tag" class="tag">ok</span>
+        <span id="ping-tag" class="tag">ping: —</span>
       </div>
       <div class="row" style="gap:5px;">
-        <button id="btn-resync" class="btn-sync" type="button">Синхр.</button>
-        <button id="btn-tg-stage" class="btn-tg" type="button" style="display:none;">Telegram</button>
+        <button id="btn-resync" class="btn-sync" type="button">Ресинк</button>
+        <button id="btn-tg-stage" class="btn-tg" type="button" style="display:none;">TG</button>
         <button id="btn-exit" type="button">Выход</button>
       </div>
     </div>
@@ -320,9 +222,9 @@
 
 <script>
 (() => {
-  const PREFIX = 'btdd-v3-1000437-';
-  const INPUT_DELAY_FRAMES = 8;
+  const PREFIX = 'btdd-v4-lockstep-';
   const FRAME_MS = 1000 / 60;
+  const REDUNDANCY = 4; // шлём последние N кадров для защиты от потери пакетов
   const RTC_CFG = {
     config: {
       iceServers: [
@@ -332,85 +234,65 @@
     }
   };
 
+  // Битовые маски NES контроллера (совпадают с jsnes Controller)
+  const BTN_BITS = {
+    A: 1 << 0,
+    B: 1 << 1,
+    SELECT: 1 << 2,
+    START: 1 << 3,
+    UP: 1 << 4,
+    DOWN: 1 << 5,
+    LEFT: 1 << 6,
+    RIGHT: 1 << 7
+  };
+  const BTN_ORDER = ['A', 'B', 'SELECT', 'START', 'UP', 'DOWN', 'LEFT', 'RIGHT'];
+
   const $ = (id) => document.getElementById(id);
-  const statusEl = $('status');
-  const logEl = $('log');
-  const lobbyEl = $('lobby');
-  const stageEl = $('stage');
-  const canvas = $('canvas');
-  const ctx = canvas.getContext('2d');
-  const infoEl = $('info');
-  const roleEl = $('role');
-  const frameEl = $('frame-tag');
-  const pingEl = $('ping-tag');
-  const codeInput = $('code-input');
-  const codePanel = $('code-panel');
-  const codeVal = $('code-val');
+  const statusEl = $('status'), logEl = $('log'), lobbyEl = $('lobby'), stageEl = $('stage');
+  const canvas = $('canvas'), ctx = canvas.getContext('2d');
+  const infoEl = $('info'), roleEl = $('role'), frameEl = $('frame-tag');
+  const waitEl = $('wait-tag'), pingEl = $('ping-tag');
+  const codeInput = $('code-input'), codePanel = $('code-panel'), codeVal = $('code-val');
   const btnTgStage = $('btn-tg-stage');
 
   let nes = null;
-  let timer = null;
-  let syncTimer = null;
-  let pingTimer = null;
-  let frameCounter = 0;
-  let lastFrameTick = 0;
+  let romBinary = '';
+  let romHash = '';
   let isHost = false;
+  let myPort = 1;
+  let peerPort = 2;
   let roomCode = '';
-  let romSignature = '';
-  let romBinaryCache = '';
   let peer = null;
   let conn = null;
+  let netReady = false;
+
+  let inputDelay = 3;
+  let simFrame = 0;          // следующий кадр, который нужно просимулировать
+  let lastSentFrame = -1;
+  let lastAppliedP1 = 0;
+  let lastAppliedP2 = 0;
+
+  // Буферы масок по номеру кадра
+  const localInputs = new Map();   // frame -> mask
+  const remoteInputs = new Map();  // frame -> mask
+  const activeButtons = new Set();
+  const activePointers = new Map();
+
   let audioCtx = null;
   let samples = [];
-
-  const activePointers = new Map();
-  const localBtnState = Object.create(null);
-  const scheduledInputs = new Map();
+  let rafId = null;
+  let lastTick = 0;
+  let pingTimer = null;
+  let resyncing = false;
+  let targetResyncFrame = 0;
 
   const setPill = (cls, txt) => { statusEl.className = 'pill ' + cls; statusEl.textContent = txt; };
   const log = (txt) => { logEl.textContent = txt; };
 
-  function setPingDisplay(ms) {
-    pingEl.classList.remove('ping-good', 'ping-mid', 'ping-bad');
-    if (typeof ms !== 'number' || Number.isNaN(ms)) {
-      pingEl.textContent = 'ping: —';
-      return;
-    }
-    const rtt = Math.round(ms);
-    pingEl.textContent = 'ping: ' + rtt + ' мс';
-    if (rtt <= 80) pingEl.classList.add('ping-good');
-    else if (rtt <= 180) pingEl.classList.add('ping-mid');
-    else pingEl.classList.add('ping-bad');
-  }
-
-  function startPingLoop() {
-    stopPingLoop();
-    const sendProbe = () => {
-      if (!conn || !conn.open) return;
-      conn.send({ type: 'ping_rtt', t: performance.now() });
-    };
-    sendProbe();
-    pingTimer = setInterval(sendProbe, 2000);
-  }
-
-  function stopPingLoop() {
-    if (pingTimer) {
-      clearInterval(pingTimer);
-      pingTimer = null;
-    }
-    setPingDisplay(null);
-  }
-
-  window.addEventListener('error', (e) => {
-    setPill('err', 'Ошибка');
-    log('JS: ' + (e.message || e));
-    if (stageEl.style.display === 'flex') infoEl.textContent = e.message || 'Ошибка';
-  });
-
   const qRoom = new URLSearchParams(location.search).get('room');
   if (qRoom) {
     codeInput.value = qRoom.replace(/\D/g, '').slice(0, 6);
-    log('Код ' + codeInput.value + ' подставлен из ссылки. Выберите тот же .nes файл.');
+    log('Код ' + codeInput.value + ' подставлен из ссылки.');
   }
 
   function inviteUrl() {
@@ -418,12 +300,30 @@
   }
   function shareTg() {
     if (!roomCode) return;
-    const text = 'Заходи в Battletoads & Double Dragon (sync)! Код: ' + roomCode;
+    const text = 'Заходи в Battletoads & Double Dragon (lockstep)! Код: ' + roomCode;
     window.open('https://t.me/share/url?url=' + encodeURIComponent(inviteUrl()) + '&text=' + encodeURIComponent(text), '_blank');
   }
   $('btn-tg-lobby').onclick = shareTg;
   btnTgStage.onclick = shareTg;
   $('btn-copy').onclick = () => navigator.clipboard && navigator.clipboard.writeText(roomCode);
+
+  function computeRomHash(bytes) {
+    let h = 2166136261 >>> 0;
+    for (let i = 0; i < bytes.length; i += 17) {
+      h ^= bytes[i];
+      h = Math.imul(h, 16777619) >>> 0;
+    }
+    return bytes.length + ':' + h.toString(16);
+  }
+
+  function bytesToBinary(bytes) {
+    let out = '';
+    const chunk = 0x8000;
+    for (let i = 0; i < bytes.length; i += chunk) {
+      out += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+    }
+    return out;
+  }
 
   function ensureAudio() {
     if (audioCtx) {
@@ -447,100 +347,61 @@
     } catch (_) { audioCtx = null; }
   }
 
-  function getNesButtonCode(btnName) {
-    const c = window.jsnes && window.jsnes.Controller;
-    if (!c) return undefined;
-    const map = {
-      A: c.BUTTON_A,
-      B: c.BUTTON_B,
-      SELECT: c.BUTTON_SELECT,
-      START: c.BUTTON_START,
-      UP: c.BUTTON_UP,
-      DOWN: c.BUTTON_DOWN,
-      LEFT: c.BUTTON_LEFT,
-      RIGHT: c.BUTTON_RIGHT
+  function getCurrentLocalMask() {
+    let mask = 0;
+    for (const btn of activeButtons) mask |= BTN_BITS[btn] || 0;
+    return mask;
+  }
+
+  function applyMaskToPort(port, mask, prevMask) {
+    if (!nes || !window.jsnes) return;
+    const c = window.jsnes.Controller;
+    const codeMap = {
+      A: c.BUTTON_A, B: c.BUTTON_B, SELECT: c.BUTTON_SELECT, START: c.BUTTON_START,
+      UP: c.BUTTON_UP, DOWN: c.BUTTON_DOWN, LEFT: c.BUTTON_LEFT, RIGHT: c.BUTTON_RIGHT
     };
-    return map[btnName];
-  }
-
-  function applyPadState(port, btnName, down) {
-    if (!nes) return;
-    const code = getNesButtonCode(btnName);
-    if (code === undefined) return;
-    if (down) nes.buttonDown(port, code);
-    else nes.buttonUp(port, code);
-  }
-
-  function scheduleInput(targetFrame, port, btnName, down) {
-    const f = Math.max(frameCounter, targetFrame);
-    let bucket = scheduledInputs.get(f);
-    if (!bucket) {
-      bucket = [];
-      scheduledInputs.set(f, bucket);
+    for (const btn of BTN_ORDER) {
+      const bit = BTN_BITS[btn];
+      const nowDown = (mask & bit) !== 0;
+      const wasDown = (prevMask & bit) !== 0;
+      if (nowDown === wasDown) continue;
+      if (nowDown) nes.buttonDown(port, codeMap[btn]);
+      else nes.buttonUp(port, codeMap[btn]);
     }
-    bucket.push({ port, btn: btnName, down: !!down });
   }
 
-  function flushInputsForFrame(f) {
-    const bucket = scheduledInputs.get(f);
-    if (!bucket) return;
-    for (let i = 0; i < bucket.length; i++) {
-      const ev = bucket[i];
-      applyPadState(ev.port, ev.btn, ev.down);
+  function packRecentLocalInputs(upToFrame) {
+    const start = Math.max(0, upToFrame - REDUNDANCY + 1);
+    const list = [];
+    for (let f = start; f <= upToFrame; f++) {
+      list.push([f, localInputs.get(f) ?? 0]);
     }
-    scheduledInputs.delete(f);
+    return list;
   }
 
-  function sendBtn(btnName, down) {
-    const next = !!down;
-    if (localBtnState[btnName] === next) return;
-    localBtnState[btnName] = next;
-
-    const myPort = isHost ? 1 : 2;
-    const targetFrame = frameCounter + (conn && conn.open ? INPUT_DELAY_FRAMES : 0);
-
-    scheduleInput(targetFrame, myPort, btnName, next);
-
-    if (conn && conn.open) {
+  function flushLocalInputs(upToFrame) {
+    if (!conn || !conn.open || !netReady) return;
+    const curMask = getCurrentLocalMask();
+    for (let f = lastSentFrame + 1; f <= upToFrame; f++) {
+      if (!localInputs.has(f)) localInputs.set(f, curMask);
+    }
+    if (upToFrame > lastSentFrame) {
+      lastSentFrame = upToFrame;
       conn.send({
-        type: 'input',
-        port: myPort,
-        btn: btnName,
-        down: next,
-        f: targetFrame,
-        cf: frameCounter
+        type: 'in',
+        base: upToFrame,
+        frames: packRecentLocalInputs(upToFrame)
       });
     }
   }
 
-  function releaseAllPointers() {
-    for (const [, entry] of activePointers.entries()) {
-      entry.el.classList.remove('on');
-      sendBtn(entry.btn, false);
-    }
-    activePointers.clear();
-    for (const btn of Object.keys(localBtnState)) {
-      if (localBtnState[btn]) sendBtn(btn, false);
-    }
-  }
-
-  function computeRomSignature(bytes) {
-    let h = 2166136261 >>> 0;
-    const step = Math.max(1, Math.floor(bytes.length / 4096));
-    for (let i = 0; i < bytes.length; i += step) {
-      h ^= bytes[i];
-      h = Math.imul(h, 16777619) >>> 0;
-    }
-    return bytes.length + ':' + h.toString(16);
-  }
-
-  function createNesInstance() {
+  function initNes() {
     const img = ctx.createImageData(256, 240);
     const ab = new ArrayBuffer(img.data.length);
     const u8 = new Uint8ClampedArray(ab);
     const u32 = new Uint32Array(ab);
 
-    const instance = new window.jsnes.NES({
+    nes = new window.jsnes.NES({
       onFrame: (fb) => {
         for (let i = 0; i < fb.length; i++) u32[i] = 0xff000000 | fb[i];
         img.data.set(u8);
@@ -550,277 +411,299 @@
         if (samples.length < 4096) samples.push(l, r);
       }
     });
-    instance.loadROM(romBinaryCache);
-    return instance;
+    nes.loadROM(romBinary);
+    simFrame = 0;
+    lastSentFrame = -1;
+    lastAppliedP1 = 0;
+    lastAppliedP2 = 0;
+    localInputs.clear();
+    remoteInputs.clear();
+    samples = [];
   }
 
-  function startLoop() {
-    if (timer) clearInterval(timer);
-    lastFrameTick = performance.now();
+  function stepOneFrame(p1Mask, p2Mask) {
+    applyMaskToPort(1, p1Mask, lastAppliedP1);
+    applyMaskToPort(2, p2Mask, lastAppliedP2);
+    lastAppliedP1 = p1Mask;
+    lastAppliedP2 = p2Mask;
+    nes.frame();
+    simFrame++;
+  }
 
-    timer = setInterval(() => {
-      try {
-        if (!nes) return;
-        const now = performance.now();
-        // Пропускаем накопленные тики при просадке, чтобы не запускать лавину nes.frame()
-        if (now - lastFrameTick < FRAME_MS * 0.7) return;
-        lastFrameTick = now;
+  function cleanupOldBuffers() {
+    const cutoff = simFrame - 180;
+    for (const k of localInputs.keys()) if (k < cutoff) localInputs.delete(k);
+    for (const k of remoteInputs.keys()) if (k < cutoff) remoteInputs.delete(k);
+  }
 
-        flushInputsForFrame(frameCounter);
-        nes.frame();
-        frameCounter++;
-        if (frameCounter % 15 === 0) frameEl.textContent = '#' + frameCounter;
+  function loop(now) {
+    rafId = requestAnimationFrame(loop);
+    if (!nes || resyncing) return;
+    if (now - lastTick < FRAME_MS * 0.8) return;
+    lastTick = now;
 
-        for (const key of scheduledInputs.keys()) {
-          if (key < frameCounter - 30) scheduledInputs.delete(key);
-        }
-      } catch (err) {
-        clearInterval(timer);
-        timer = null;
-        setPill('err', 'Сбой NES');
-        infoEl.textContent = (err && err.message) ? err.message : 'Ошибка кадра';
+    // Заполняем локальные входы с задержкой inputDelay
+    const horizon = simFrame + inputDelay;
+    flushLocalInputs(horizon);
+
+    if (!netReady || !conn || !conn.open) {
+      // Локальная игра (или ожидание друга): оба порта могут управляться локально при оффлайне
+      const mask = getCurrentLocalMask();
+      stepOneFrame(mask, 0);
+      waitEl.className = 'tag';
+      waitEl.textContent = 'local';
+      if (simFrame % 12 === 0) frameEl.textContent = '#' + simFrame;
+      return;
+    }
+
+    // Строгий Lockstep-барьер: не двигаемся дальше, пока нет маски друга для simFrame
+    if (!remoteInputs.has(simFrame)) {
+      waitEl.className = 'tag warn';
+      waitEl.textContent = 'wait #' + simFrame;
+      // Повторно шлём последние кадры на случай потери
+      conn.send({
+        type: 'in',
+        base: lastSentFrame,
+        frames: packRecentLocalInputs(Math.max(0, simFrame + inputDelay - 1))
+      });
+      return;
+    }
+
+    waitEl.className = 'tag ok';
+    waitEl.textContent = 'sync';
+
+    const myMask = localInputs.get(simFrame) ?? 0;
+    const peerMask = remoteInputs.get(simFrame) ?? 0;
+
+    if (isHost) stepOneFrame(myMask, peerMask);
+    else stepOneFrame(peerMask, myMask);
+
+    if (simFrame % 12 === 0) frameEl.textContent = '#' + simFrame;
+    cleanupOldBuffers();
+  }
+
+  function setPing(ms) {
+    pingEl.classList.remove('ok', 'warn', 'bad');
+    if (typeof ms !== 'number' || Number.isNaN(ms)) {
+      pingEl.textContent = 'ping: —';
+      return;
+    }
+    const rtt = Math.round(ms);
+    pingEl.textContent = 'ping: ' + rtt + ' мс';
+    if (rtt <= 80) pingEl.classList.add('ok');
+    else if (rtt <= 180) pingEl.classList.add('warn');
+    else pingEl.classList.add('bad');
+  }
+
+  function startPing() {
+    stopPing();
+    const send = () => {
+      if (conn && conn.open) conn.send({ type: 'ping', t: performance.now() });
+    };
+    send();
+    pingTimer = setInterval(send, 2000);
+  }
+  function stopPing() {
+    if (pingTimer) { clearInterval(pingTimer); pingTimer = null; }
+    setPing(null);
+  }
+
+  // Детерминированный ресинк: сбрасываем ROM и прогоняем до targetFrame с нулевыми масками
+  function performDeterministicResync(targetFrame) {
+    resyncing = true;
+    targetResyncFrame = Math.max(0, targetFrame | 0);
+    setPill('wait', 'Ресинк...');
+    infoEl.textContent = 'Прогон до #' + targetResyncFrame;
+
+    initNes();
+    const batch = 120;
+    const runBatch = () => {
+      const end = Math.min(targetResyncFrame, simFrame + batch);
+      while (simFrame < end) stepOneFrame(0, 0);
+      frameEl.textContent = '#' + simFrame;
+      if (simFrame < targetResyncFrame) {
+        requestAnimationFrame(runBatch);
+      } else {
+        resyncing = false;
+        setPill('ok', 'Вдвоём');
+        infoEl.textContent = isHost ? 'Хост (P1)' : 'Клиент (P2)';
+        flushLocalInputs(simFrame + inputDelay);
       }
-    }, FRAME_MS);
+    };
+    requestAnimationFrame(runBatch);
   }
 
-  function startNes(bytes) {
-    if (!window.jsnes || !window.jsnes.NES) throw new Error('jsnes не загружен');
-    if (timer) { clearInterval(timer); timer = null; }
-    if (syncTimer) { clearTimeout(syncTimer); syncTimer = null; }
-
-    let bin = '';
-    const chunk = 0x8000;
-    for (let i = 0; i < bytes.length; i += chunk) {
-      bin += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
-    }
-    romBinaryCache = bin;
-    samples = [];
-    scheduledInputs.clear();
-    nes = createNesInstance();
-    frameCounter = 0;
-    frameEl.textContent = '#0';
-    startLoop();
-  }
-
-  function hardResetToFrame(targetFrame) {
-    if (timer) { clearInterval(timer); timer = null; }
-    if (syncTimer) { clearTimeout(syncTimer); syncTimer = null; }
-
-    for (const [, entry] of activePointers.entries()) entry.el.classList.remove('on');
-    activePointers.clear();
-    for (const k of Object.keys(localBtnState)) localBtnState[k] = false;
-    scheduledInputs.clear();
-    samples = [];
-
-    try {
-      nes = createNesInstance();
-    } catch (_) {
-      if (nes && typeof nes.reset === 'function') nes.reset();
-    }
-
-    frameCounter = typeof targetFrame === 'number' ? targetFrame : 0;
-    frameEl.textContent = '#' + frameCounter;
-    setPill(conn && conn.open ? 'ok' : 'wait', conn && conn.open ? 'Вдвоём' : 'Синхр.');
-    infoEl.textContent = 'Синхр. #' + frameCounter;
-
-    syncTimer = setTimeout(() => {
-      syncTimer = null;
-      startLoop();
-    }, 80);
-  }
-
-  function bindDataChannel(c) {
+  function bindConn(c) {
     conn = c;
     const onOpen = () => {
-      setPill('ok', 'Вдвоём');
-      infoEl.textContent = isHost ? 'Друг подключён' : 'Комната ' + roomCode;
-      conn.send({ type: 'hello', rom: romSignature, f: frameCounter });
-      if (isHost) {
-        const syncFrame = frameCounter + 15;
-        hardResetToFrame(syncFrame);
-        conn.send({ type: 'resync', frame: syncFrame });
-      }
-      startPingLoop();
+      setPill('wait', 'Рукопожатие...');
+      infoEl.textContent = 'Проверка ROM...';
+      conn.send({ type: 'hello', rom: romHash, delay: inputDelay, frame: simFrame });
+      startPing();
     };
     if (c.open) onOpen();
     else c.on('open', onOpen);
 
     c.on('data', (m) => {
       if (!m || !m.type) return;
-      if (m.type === 'ping_rtt' && typeof m.t === 'number') {
-        c.send({ type: 'pong_rtt', t: m.t });
+      if (m.type === 'ping') {
+        c.send({ type: 'pong', t: m.t });
         return;
       }
-      if (m.type === 'pong_rtt' && typeof m.t === 'number') {
-        setPingDisplay(performance.now() - m.t);
+      if (m.type === 'pong') {
+        setPing(performance.now() - m.t);
         return;
       }
       if (m.type === 'hello') {
-        if (m.rom && romSignature && m.rom !== romSignature) {
-          infoEl.textContent = 'Разные .nes! Нажмите Синхр.';
+        if (m.rom && romHash && m.rom !== romHash) {
+          setPill('err', 'Разный ROM');
+          infoEl.textContent = 'Выберите одинаковый .nes!';
+          return;
+        }
+        inputDelay = Math.max(inputDelay, Number(m.delay) || 3);
+        netReady = true;
+        if (isHost) {
+          const syncTo = Math.max(simFrame, Number(m.frame) || 0) + 15;
+          c.send({ type: 'resync', frame: syncTo });
+          performDeterministicResync(syncTo);
+        } else {
+          setPill('ok', 'Вдвоём');
+          infoEl.textContent = 'Ждём кадр хоста...';
         }
         return;
       }
-      if (m.type === 'input') {
-        const safePort = isHost ? 2 : 1;
-        const execFrame = typeof m.f === 'number' ? Math.max(frameCounter, m.f) : frameCounter;
-        scheduleInput(execFrame, safePort, m.btn, !!m.down);
+      if (m.type === 'in' && Array.isArray(m.frames)) {
+        for (const pair of m.frames) {
+          if (Array.isArray(pair) && pair.length === 2) {
+            remoteInputs.set(pair[0] | 0, pair[1] | 0);
+          }
+        }
         return;
       }
       if (m.type === 'resync_req' && isHost) {
-        const syncFrame = frameCounter + 12;
-        hardResetToFrame(syncFrame);
-        c.send({ type: 'resync', frame: syncFrame });
+        const syncTo = simFrame + 20;
+        c.send({ type: 'resync', frame: syncTo });
+        performDeterministicResync(syncTo);
         return;
       }
       if (m.type === 'resync') {
-        hardResetToFrame(m.frame);
+        netReady = true;
+        performDeterministicResync(Number(m.frame) || 0);
       }
     });
 
     c.on('close', () => {
-      stopPingLoop();
-      setPill('wait', 'Друг вышел');
+      netReady = false;
+      stopPing();
+      setPill('wait', 'Связь прервана');
       infoEl.textContent = isHost ? 'Код: ' + roomCode : 'Нет связи';
     });
   }
 
-  function initHostPeer() {
+  async function enterStage(file, hostMode, code) {
+    if (!file) { setPill('err', 'Нет файла'); log('Выберите файл .nes'); return; }
+    if (!window.jsnes) { setPill('err', 'Нет jsnes'); log('Не загрузился jsnes'); return; }
+
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    romBinary = bytesToBinary(bytes);
+    romHash = computeRomHash(bytes);
+    inputDelay = parseInt($('delay-select').value, 10) || 3;
+
+    isHost = hostMode;
+    myPort = hostMode ? 1 : 2;
+    peerPort = hostMode ? 2 : 1;
+    roomCode = code;
+
+    lobbyEl.style.display = 'none';
+    stageEl.style.display = 'flex';
+    roleEl.textContent = hostMode ? 'Игрок 1 (P1)' : 'Игрок 2 (P2)';
+    infoEl.textContent = hostMode ? 'Код: ' + roomCode : 'Связь с ' + roomCode + '...';
+    btnTgStage.style.display = hostMode ? 'inline-block' : 'none';
+
+    initNes();
+    lastTick = performance.now();
+    if (!rafId) rafId = requestAnimationFrame(loop);
+
     if (!window.Peer) {
       setPill('err', 'Оффлайн');
-      infoEl.textContent = 'PeerJS не загрузился (локально)';
+      infoEl.textContent = 'PeerJS не загружен';
       return;
     }
-    peer = new window.Peer(PREFIX + roomCode, RTC_CFG);
-    peer.on('open', () => setPill('wait', 'Код: ' + roomCode));
-    peer.on('connection', bindDataChannel);
-    peer.on('error', (e) => { setPill('err', 'P2P'); infoEl.textContent = e.type || 'Ошибка'; });
-  }
 
-  $('btn-start-host').onclick = async () => {
-    const file = $('rom-host').files && $('rom-host').files[0];
-    if (!file) { setPill('err', 'Нет файла'); log('Выберите файл .nes для Хоста'); return; }
-    if (!window.jsnes) { setPill('err', 'Нет jsnes'); log('Не загрузился jsnes с CDN'); return; }
-
-    try {
-      const bytes = new Uint8Array(await file.arrayBuffer());
-      romSignature = computeRomSignature(bytes);
-      isHost = true;
-      roomCode = String(Math.floor(1000 + Math.random() * 9000));
-      codeVal.textContent = roomCode;
-      codePanel.style.display = 'flex';
-
-      lobbyEl.style.display = 'none';
-      stageEl.style.display = 'flex';
-      btnTgStage.style.display = 'inline-block';
-      roleEl.textContent = 'Игрок 1';
-      infoEl.textContent = 'Код: ' + roomCode;
-
-      startNes(bytes);
-      initHostPeer();
-    } catch (err) {
-      stageEl.style.display = 'none';
-      lobbyEl.style.display = 'flex';
-      setPill('err', 'Ошибка ROM');
-      log('Не удалось запустить ROM: ' + (err.message || err));
-    }
-  };
-
-  $('btn-join').onclick = async () => {
-    const file = $('rom-join').files && $('rom-join').files[0];
-    const code = (codeInput.value || '').trim();
-    if (!file) { setPill('err', 'Нет файла'); log('Выберите тот же файл .nes, что и у Хоста'); return; }
-    if (!code) { log('Введите код комнаты'); return; }
-    if (!window.jsnes) { setPill('err', 'Нет jsnes'); log('Не загрузился jsnes с CDN'); return; }
-    if (!window.Peer) { setPill('err', 'Нет PeerJS'); log('Не загрузился PeerJS'); return; }
-
-    try {
-      const bytes = new Uint8Array(await file.arrayBuffer());
-      romSignature = computeRomSignature(bytes);
-      isHost = false;
-      roomCode = code;
-
-      lobbyEl.style.display = 'none';
-      stageEl.style.display = 'flex';
-      btnTgStage.style.display = 'none';
-      roleEl.textContent = 'Игрок 2';
-      infoEl.textContent = 'Связь с ' + code + '...';
+    if (hostMode) {
+      peer = new window.Peer(PREFIX + roomCode, RTC_CFG);
+      peer.on('open', () => setPill('wait', 'Код: ' + roomCode));
+      peer.on('connection', bindConn);
+      peer.on('error', (e) => { setPill('err', 'P2P'); infoEl.textContent = e.type || 'Ошибка'; });
+    } else {
       setPill('wait', 'Связь...');
-
-      startNes(bytes);
-
       peer = new window.Peer(RTC_CFG);
       peer.on('open', () => {
-        const c = peer.connect(PREFIX + code, { reliable: true });
-        bindDataChannel(c);
+        const c = peer.connect(PREFIX + roomCode, { reliable: true });
+        bindConn(c);
       });
       peer.on('error', (e) => { setPill('err', 'P2P'); infoEl.textContent = e.type || 'Ошибка'; });
-    } catch (err) {
-      stageEl.style.display = 'none';
-      lobbyEl.style.display = 'flex';
-      setPill('err', 'Ошибка ROM');
-      log('Не удалось запустить ROM: ' + (err.message || err));
     }
+  }
+
+  $('btn-start-host').onclick = () => {
+    const code = String(Math.floor(1000 + Math.random() * 9000));
+    codeVal.textContent = code;
+    codePanel.style.display = 'flex';
+    enterStage($('rom-host').files[0], true, code);
+  };
+
+  $('btn-join').onclick = () => {
+    const code = (codeInput.value || '').trim();
+    if (!code) { log('Введите код комнаты'); return; }
+    enterStage($('rom-join').files[0], false, code);
   };
 
   $('btn-resync').onclick = () => {
     if (!nes) return;
-    if (!isHost) {
-      if (conn && conn.open) {
-        conn.send({ type: 'resync_req' });
-        infoEl.textContent = 'Запрос синхр...';
-      } else {
-        hardResetToFrame(0);
-      }
+    if (!conn || !conn.open) {
+      performDeterministicResync(0);
       return;
     }
-    const syncFrame = frameCounter + 12;
-    hardResetToFrame(syncFrame);
-    if (conn && conn.open) {
-      conn.send({ type: 'resync', frame: syncFrame });
+    if (isHost) {
+      const syncTo = simFrame + 20;
+      conn.send({ type: 'resync', frame: syncTo });
+      performDeterministicResync(syncTo);
+    } else {
+      conn.send({ type: 'resync_req' });
+      infoEl.textContent = 'Запрос ресинка...';
     }
   };
 
+  // Управление (touch + mouse + keyboard)
   document.querySelectorAll('[data-btn]').forEach((el) => {
-    const btnName = el.dataset.btn;
-
+    const btn = el.dataset.btn;
     el.addEventListener('pointerdown', (e) => {
       e.preventDefault();
       ensureAudio();
       try { el.setPointerCapture(e.pointerId); } catch (_) {}
-      activePointers.set(e.pointerId, { btn: btnName, el });
+      activePointers.set(e.pointerId, { btn, el });
+      activeButtons.add(btn);
       el.classList.add('on');
-      sendBtn(btnName, true);
     });
-
     const release = (e) => {
       const entry = activePointers.get(e.pointerId);
       if (!entry) return;
       e.preventDefault();
       entry.el.classList.remove('on');
       activePointers.delete(e.pointerId);
-      sendBtn(entry.btn, false);
+      activeButtons.delete(entry.btn);
     };
-
     el.addEventListener('pointerup', release);
     el.addEventListener('pointercancel', release);
     el.addEventListener('lostpointercapture', release);
   });
 
-  window.addEventListener('blur', releaseAllPointers);
-  document.addEventListener('visibilitychange', () => {
-    if (document.hidden) releaseAllPointers();
-  });
-
   const KEY_MAP = {
-    ArrowUp: 'UP', KeyW: 'UP',
-    ArrowDown: 'DOWN', KeyS: 'DOWN',
-    ArrowLeft: 'LEFT', KeyA: 'LEFT',
-    ArrowRight: 'RIGHT', KeyD: 'RIGHT',
-    KeyZ: 'B', KeyJ: 'B',
-    KeyX: 'A', KeyK: 'A',
-    Enter: 'START',
-    ShiftLeft: 'SELECT', ShiftRight: 'SELECT'
+    ArrowUp: 'UP', KeyW: 'UP', ArrowDown: 'DOWN', KeyS: 'DOWN',
+    ArrowLeft: 'LEFT', KeyA: 'LEFT', ArrowRight: 'RIGHT', KeyD: 'RIGHT',
+    KeyZ: 'B', KeyJ: 'B', KeyX: 'A', KeyK: 'A',
+    Enter: 'START', ShiftLeft: 'SELECT', ShiftRight: 'SELECT'
   };
   window.addEventListener('keydown', (e) => {
     if (stageEl.style.display !== 'flex') return;
@@ -828,24 +711,30 @@
     if (!btn) return;
     e.preventDefault();
     ensureAudio();
+    activeButtons.add(btn);
     const el = document.querySelector('[data-btn="' + btn + '"]');
     if (el) el.classList.add('on');
-    sendBtn(btn, true);
   });
   window.addEventListener('keyup', (e) => {
     const btn = KEY_MAP[e.code];
     if (!btn) return;
     e.preventDefault();
+    activeButtons.delete(btn);
     const el = document.querySelector('[data-btn="' + btn + '"]');
     if (el) el.classList.remove('on');
-    sendBtn(btn, false);
   });
 
+  const releaseAll = () => {
+    for (const [, entry] of activePointers.entries()) entry.el.classList.remove('on');
+    activePointers.clear();
+    activeButtons.clear();
+  };
+  window.addEventListener('blur', releaseAll);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) releaseAll(); });
+
   $('btn-exit').onclick = () => {
-    stopPingLoop();
-    releaseAllPointers();
-    if (timer) clearInterval(timer);
-    if (syncTimer) clearTimeout(syncTimer);
+    stopPing();
+    if (rafId) cancelAnimationFrame(rafId);
     if (peer) peer.destroy();
     location.reload();
   };
